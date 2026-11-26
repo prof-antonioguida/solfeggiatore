@@ -76,7 +76,7 @@ input[type=number]{background:var(--surface3);border:1px solid var(--border);col
 ::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
 kbd{background:#e0ddd2;border:1px solid #b4b0a0;border-radius:2px;padding:1px 4px;font-family:'Source Code Pro',monospace;font-size:.75em;}
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
 </head>
 <body>
 
@@ -719,6 +719,11 @@ const I18N={
     tup_title:'Gruppo irregolare', tup_desc:'Inserisci quante figure nella durata indicata.',
     tup_n:'N. figure', tup_fig:'Figura', tup_space:'nello spazio di',
     tup_cancel:'Annulla', tup_ok:'Attiva',
+    full_measure:'⚠ Battuta completa', too_large:'⚠ Figura troppo lunga per lo spazio rimasto',
+    too_large_replace:'⚠ Figura troppo lunga per sostituire questa', tie_invalid:'⚠ La legatura unisce due note consecutive della stessa altezza',
+    tie_removed:'Legatura rimossa', tie_start:'Legatura: clicca la prima nota',
+    tuplet_no_room:'⚠ Spazio insufficiente per il gruppo irregolare', tuplet_other_measure:'⚠ Completa il gruppo nella battuta corrente',
+    saved:'✓ Spartito salvato', overfull:'⚠ Battute troppo piene per il nuovo tempo (in rosso)',
     // Transport
     play_lbl:'Riproduci', stop_lbl:'Ferma', rewind_lbl:'Torna all\'inizio',
   },
@@ -752,6 +757,11 @@ const I18N={
     tup_title:'Irregular group', tup_desc:'Choose how many figures fit in the given space.',
     tup_n:'No. of figures', tup_fig:'Figure', tup_space:'in the space of',
     tup_cancel:'Cancel', tup_ok:'Activate',
+    full_measure:'⚠ Measure is full', too_large:'⚠ Figure too long for the remaining space',
+    too_large_replace:'⚠ Figure too long to replace this one', tie_invalid:'⚠ A tie joins two consecutive notes of the same pitch',
+    tie_removed:'Tie removed', tie_start:'Tie: click the first note',
+    tuplet_no_room:'⚠ Not enough room for the irregular group', tuplet_other_measure:'⚠ Complete the group in the current measure',
+    saved:'✓ Score saved', overfull:'⚠ Measures too full for the new time signature (in red)',
     play_lbl:'Play', stop_lbl:'Stop', rewind_lbl:'Rewind',
   },
   fr:{
@@ -784,6 +794,11 @@ const I18N={
     tup_title:'Groupe irrégulier', tup_desc:'Indiquez combien de figures dans l\'espace donné.',
     tup_n:'Nb de figures', tup_fig:'Figure', tup_space:'dans l\'espace de',
     tup_cancel:'Annuler', tup_ok:'Activer',
+    full_measure:'⚠ Mesure complète', too_large:'⚠ Figure trop longue pour l\'espace restant',
+    too_large_replace:'⚠ Figure trop longue pour remplacer celle-ci', tie_invalid:'⚠ La liaison unit deux notes consécutives de même hauteur',
+    tie_removed:'Liaison supprimée', tie_start:'Liaison : cliquez la première note',
+    tuplet_no_room:'⚠ Pas assez de place pour le groupe irrégulier', tuplet_other_measure:'⚠ Terminez le groupe dans la mesure actuelle',
+    saved:'✓ Partition enregistrée', overfull:'⚠ Mesures trop pleines pour la nouvelle métrique (en rouge)',
     play_lbl:'Jouer', stop_lbl:'Arrêter', rewind_lbl:'Retour au début',
   },
   de:{
@@ -816,6 +831,11 @@ const I18N={
     tup_title:'Unregelmäßige Gruppe', tup_desc:'Wählen Sie Anzahl und Wert der Noten.',
     tup_n:'Anzahl Noten', tup_fig:'Note', tup_space:'im Raum von',
     tup_cancel:'Abbrechen', tup_ok:'Aktivieren',
+    full_measure:'⚠ Takt ist voll', too_large:'⚠ Notenwert zu lang für den restlichen Platz',
+    too_large_replace:'⚠ Notenwert zu lang zum Ersetzen', tie_invalid:'⚠ Ein Haltebogen verbindet zwei aufeinanderfolgende gleiche Noten',
+    tie_removed:'Bogen entfernt', tie_start:'Bogen: erste Note anklicken',
+    tuplet_no_room:'⚠ Nicht genug Platz für die unregelmäßige Gruppe', tuplet_other_measure:'⚠ Gruppe im aktuellen Takt vervollständigen',
+    saved:'✓ Partitur gespeichert', overfull:'⚠ Takte zu voll für die neue Taktart (rot)',
     play_lbl:'Abspielen', stop_lbl:'Stopp', rewind_lbl:'Zum Anfang',
   },
   es:{
@@ -848,6 +868,11 @@ const I18N={
     tup_title:'Grupo irregular', tup_desc:'Elija cuántas figuras caben en el espacio indicado.',
     tup_n:'Nº de figuras', tup_fig:'Figura', tup_space:'en el espacio de',
     tup_cancel:'Cancelar', tup_ok:'Activar',
+    full_measure:'⚠ Compás completo', too_large:'⚠ Figura demasiado larga para el espacio restante',
+    too_large_replace:'⚠ Figura demasiado larga para sustituir esta', tie_invalid:'⚠ La ligadura une dos notas consecutivas de la misma altura',
+    tie_removed:'Ligadura eliminada', tie_start:'Ligadura: haga clic en la primera nota',
+    tuplet_no_room:'⚠ No hay espacio para el grupo irregular', tuplet_other_measure:'⚠ Complete el grupo en el compás actual',
+    saved:'✓ Partitura guardada', overfull:'⚠ Compases demasiado llenos para el nuevo compás (en rojo)',
     play_lbl:'Reproducir', stop_lbl:'Parar', rewind_lbl:'Volver al inicio',
   }
 };
@@ -965,26 +990,46 @@ window.addEventListener('load',()=>{
 });
 window.addEventListener('resize',()=>{resizeCv();doRender();});
 
+// Logical (unzoomed) page width/height. All drawing and hit-testing work in
+// logical coordinates; zoom and screen pixel density are applied by a canvas
+// transform, so zooming enlarges/reduces the whole score (true zoom).
+let _forceScale=null; // used by PDF export to render at high resolution
+function logicalW(){ return (A4[scoreOrientation]||A4.portrait).w; }
+function logicalH(){
+  const mpr=parseInt(document.getElementById('measPerRow').value)||4;
+  const nr=Math.ceil(score.measures.length/mpr);
+  return nr*ROW_H+28;
+}
+function canvasScale(){ return _forceScale || zoomLevel*(window.devicePixelRatio||1); }
 function resizeCv(){
   const paper=document.getElementById('scorePaper');
   const sc=document.getElementById('scoreCanvas');
   const gc=document.getElementById('ghostCanvas');
-  const w=Math.round((A4[scoreOrientation]||A4.portrait).w*zoomLevel);
-  sc.width=gc.width=w;
-  paper.style.width=w+'px';
-  paper.style.minWidth=w+'px';
-  paper.style.maxWidth=w+'px';
-  const mpr=parseInt(document.getElementById('measPerRow').value)||4;
-  const nr=Math.ceil(score.measures.length/mpr);
-  const h=nr*ROW_H+28;
-  sc.height=gc.height=h;
-  paper.style.height=h+'px';
+  const LW=logicalW(), LH=logicalH();
+  const k=canvasScale();
+  const cssW=Math.round(LW*zoomLevel), cssH=Math.round(LH*zoomLevel);
+  sc.width=gc.width=Math.round(LW*k);
+  sc.height=gc.height=Math.round(LH*k);
+  [sc,gc].forEach(c=>{ c.style.width=cssW+'px'; c.style.height=cssH+'px'; });
+  paper.style.width=cssW+'px';
+  paper.style.minWidth=cssW+'px';
+  paper.style.maxWidth=cssW+'px';
+  paper.style.height=cssH+'px';
+  const tl=document.getElementById('textLayer');
+  if(tl){
+    tl.style.width=LW+'px'; tl.style.height=LH+'px';
+    tl.style.transformOrigin='0 0';
+    tl.style.transform=zoomLevel===1?'':`scale(${zoomLevel})`;
+  }
+}
+// Convert a mouse event to logical score coordinates
+function cvPt(e){
+  const r=scCanvas.getBoundingClientRect();
+  return {x:(e.clientX-r.left)/zoomLevel, y:(e.clientY-r.top)/zoomLevel};
 }
 
 function layout(){
-  const sc=document.getElementById('scoreCanvas');
-  const container=document.getElementById('scoreContainer');
-  const W=sc.width||container.clientWidth-40||900;
+  const W=logicalW();
   const mpr=parseInt(document.getElementById('measPerRow').value)||4;
   const nm=score.measures.length;
   const nr=Math.ceil(nm/mpr);
@@ -1021,10 +1066,17 @@ function updateTupletPreview(){
   const n=parseInt(document.getElementById('tupletN').value)||3;
   const dur=document.getElementById('tupletDur').value;
   const space=parseFloat(document.getElementById('tupletSpace').value)||1;
-  const durLabel={'half':'1/2','quarter':'1/4','eighth':'1/8','sixteenth':'1/16','thirtysecond':'1/32'}[dur]||dur;
-  const spaceLabel={1:'1/4',2:'1/2',4:'1 int.',0.5:'1/8'}[space]||space;
+  const durLabel=TUP_DUR_LBL[dur]||dur;
+  const spaceLabel=TUP_SPACE_LBL[space]||space;
   document.getElementById('tupletPreview').textContent=
     `${n} figure da ${durLabel} nello spazio di ${spaceLabel}`;
+}
+const TUP_DUR_LBL={'whole':'4/4','half':'2/4','quarter':'1/4','eighth':'1/8','sixteenth':'1/16','thirtysecond':'1/32','sixtyfourth':'1/64'};
+const TUP_SPACE_LBL={4:'4/4',2:'2/4',1:'1/4',0.5:'1/8',0.25:'1/16'};
+function tupletStatusText(){
+  const tm=_tupletMode; if(!tm) return t('ready');
+  const lbl=TUP_DUR_LBL[tm.dur]||tm.dur, sp=TUP_SPACE_LBL[tm.spaceBeats]||tm.spaceBeats;
+  return `Gruppo: ${tm.n} da ${lbl} in ${sp} — ${tm.collected.length}/${tm.n} inserite`;
 }
 document.addEventListener('DOMContentLoaded',()=>{
   const tn=document.getElementById('tupletN');
@@ -1036,20 +1088,37 @@ document.addEventListener('DOMContentLoaded',()=>{
 });
 
 function activateTupletMode(){
+  if(_tupletMode) deactivateTupletMode(); // a group left open is completed first
   const n=parseInt(document.getElementById('tupletN').value)||3;
   const dur=document.getElementById('tupletDur').value;
   const spaceBeats=parseFloat(document.getElementById('tupletSpace').value)||1;
   const beatValue=spaceBeats/n; // real duration of each note in quarter-beats
-  _tupletMode={n, dur, spaceBeats, beatValue, groupId:'tup_'+Date.now(), collected:[], mi:-1};
-  // Auto-select the figure duration
+  // Auto-select the figure duration (this also leaves pointer/eraser/selection tools)
   selDur(dur);
+  _tupletMode={n, dur, spaceBeats, beatValue, groupId:'tup_'+Date.now()+'_'+Math.floor(Math.random()*1e6), collected:[], mi:-1};
   closeTupletDialog();
   document.getElementById('tupletBtn').classList.add('active');
-  document.getElementById('solfDisplay').textContent=
-    `Gruppo irregolare: inserisci ${n} figure da ${dur} (0/${n})`;
+  document.getElementById('solfDisplay').textContent=tupletStatusText();
 }
+// Leaves tuplet mode. If the group was left incomplete, it is completed with
+// rests of the same figure, so the bracket and the measure stay consistent.
 function deactivateTupletMode(){
+  const tm=_tupletMode;
   _tupletMode=null;
+  if(tm && tm.mi>=0 && tm.collected.length>0 && tm.collected.length<tm.n && score.measures[tm.mi]){
+    const notes=score.measures[tm.mi].notes;
+    let last=-1, have=0;
+    notes.forEach((n,i)=>{ if(n.tuplet && n.tuplet.groupId===tm.groupId){ last=i; have++; } });
+    if(last>=0 && have<tm.n){
+      saveState();
+      const restDur=DURS['rest-'+tm.dur]?('rest-'+tm.dur):'rest-eighth';
+      for(let k=have;k<tm.n;k++){
+        notes.splice(++last,0,{duration:restDur,dot:false,dotted:false,dots:0,pitch:null,octave:null,accidental:'',beamGroupId:null,
+          tuplet:{n:tm.n,spaceBeats:tm.spaceBeats,beatValue:tm.beatValue,groupId:tm.groupId}});
+      }
+      doRender();
+    }
+  }
   document.getElementById('tupletBtn').classList.remove('active');
   document.getElementById('solfDisplay').textContent=t('ready');
 }
@@ -1079,11 +1148,23 @@ function drawTupletBracket(ctx, notes, positions, tl, groupId){
   const x2=positions[last]+NHW+3+NHW+2;
   const mid=(x1+x2)/2;
 
-  // Bracket Y: place bracket well clear of stems and beam lines.
-  // For above: stems go up ~30px from head, so bracket sits above staff top with margin.
-  // For below: rests/low notes, bracket sits below staff bottom with margin.
-  const MARGIN = 22; // minimum clearance from staff edge
-  const bracketY = above ? tl - MARGIN : tl + STAFF_H + MARGIN;
+  // Bracket Y: place bracket well clear of stems, beams and ledger-line notes.
+  // Default: 22px outside the staff (a little more when pulse markers are shown);
+  // pushed further out when notes/stems of the group go beyond that.
+  const MARGIN = showPulse && above ? 30 : 22;
+  let minTop=Infinity, maxBot=-Infinity;
+  const pitchedYs=idxs.filter(i=>!DURS[notes[i].duration]?.rest && notes[i].pitch).map(i=>stepY(notes[i].pitch,notes[i].octave,tl));
+  const groupSu=pitchedYs.length ? (pitchedYs.reduce((a,b)=>a+b,0)/pitchedYs.length)>midY : true;
+  idxs.forEach(i=>{
+    const nt=notes[i];
+    if(DURS[nt.duration]?.rest || !nt.pitch){ minTop=Math.min(minTop,tl+2); maxBot=Math.max(maxBot,tl+STAFF_H); return; }
+    const ny=stepY(nt.pitch,nt.octave,tl);
+    const hasStem=nt.duration!=='whole';
+    const su=(nt.beamGroupId!=null) ? groupSu : ny>midY;
+    minTop=Math.min(minTop, hasStem&&su ? ny-36 : ny-7);
+    maxBot=Math.max(maxBot, hasStem&&!su ? ny+36 : ny+7);
+  });
+  const bracketY = above ? Math.min(tl - MARGIN, minTop - 8) : Math.max(tl + STAFF_H + MARGIN, maxBot + 10);
 
   // Tick direction: toward note heads (downward if above, upward if below)
   const tickLen = 6;
@@ -1120,23 +1201,45 @@ function drawTupletBracket(ctx, notes, positions, tl, groupId){
 // =====================================================================
 // UNDO/REDO
 // =====================================================================
+// Undo snapshots contain the measures and the text fields
+function _snapshot(){ return JSON.stringify({m:score.measures, t:score.texts||[], ts:score.timeSig}); }
+function _restoreSnapshot(str){
+  const s=JSON.parse(str);
+  if(Array.isArray(s)){ score.measures=s; }
+  else {
+    score.measures=s.m; score.texts=s.t||[];
+    if(s.ts && s.ts!==score.timeSig){ score.timeSig=s.ts; document.getElementById('tsSel').value=s.ts; }
+  }
+  // Keep the cursor only if it still points to an existing note
+  if(noteCursor && !(score.measures[noteCursor.mi] && score.measures[noteCursor.mi].notes[noteCursor.ni])) noteCursor=null;
+  if(score.selectedMeasure>=score.measures.length) score.selectedMeasure=score.measures.length-1;
+  tool.tiePending=null;
+  // An irregular group being entered follows the restored notes
+  if(_tupletMode){
+    const tm=_tupletMode;
+    const m=tm.mi>=0 ? score.measures[tm.mi] : null;
+    tm.collected=m ? m.notes.filter(n=>n.tuplet && n.tuplet.groupId===tm.groupId) : [];
+    if(!tm.collected.length) tm.mi=-1;
+    document.getElementById('solfDisplay').textContent=tupletStatusText();
+  }
+  if(pb.playing) stopSolf();
+  resizeCv(); doRender(); renderTextLayer(); updUndoBtns(); updSt();
+}
 function saveState(){
-  undoStack.push(JSON.stringify(score.measures));
+  undoStack.push(_snapshot());
   if(undoStack.length>60) undoStack.shift();
   redoStack=[];
   updUndoBtns();
 }
 function undoAction(){
   if(!undoStack.length) return;
-  redoStack.push(JSON.stringify(score.measures));
-  score.measures=JSON.parse(undoStack.pop());
-  resizeCv(); doRender(); updUndoBtns();
+  redoStack.push(_snapshot());
+  _restoreSnapshot(undoStack.pop());
 }
 function redoAction(){
   if(!redoStack.length) return;
-  undoStack.push(JSON.stringify(score.measures));
-  score.measures=JSON.parse(redoStack.pop());
-  resizeCv(); doRender(); updUndoBtns();
+  undoStack.push(_snapshot());
+  _restoreSnapshot(redoStack.pop());
 }
 function updUndoBtns(){
   document.getElementById('undoBtn').style.opacity=undoStack.length?'1':'0.4';
@@ -1171,7 +1274,7 @@ function deleteSelContent(){
   if(!score.selMeasures.length) return;
   saveState();
   score.selMeasures.forEach(i=>{ if(score.measures[i]) score.measures[i].notes=[]; });
-  score.selMeasures=[]; doRender(); updSt();
+  score.selMeasures=[]; noteCursor=null; doRender(); updSt();
 }
 function deleteSelMeasures(){
   closeModal();
@@ -1184,7 +1287,7 @@ function deleteSelMeasures(){
   // Remove in reverse order to preserve indices
   const sorted=[...score.selMeasures].sort((a,b)=>b-a);
   sorted.forEach(i=>score.measures.splice(i,1));
-  score.selMeasures=[]; score.selectedMeasure=-1;
+  score.selMeasures=[]; score.selectedMeasure=-1; noteCursor=null;
   resizeCv(); doRender(); updSt();
 }
 function copyMeasure(){
@@ -1239,7 +1342,17 @@ function pasteMeasure(){
   resizeCv(); doRender(); updSt();
   document.getElementById('clipNote').textContent='';
 }
-function changTS(){score.timeSig=document.getElementById('tsSel').value;doRender();}
+function changTS(){
+  const v=document.getElementById('tsSel').value;
+  if(v===score.timeSig) return;
+  saveState();
+  score.timeSig=v;
+  // Beams depend on the metre: regroup them for the new time signature
+  score.measures.forEach((m,i)=>rebeamMeasure(i));
+  doRender();
+  const B=bpm();
+  if(score.measures.some((m,i)=>usedBeats(i)>B+0.001)) flash(t('overfull'),4000);
+}
 
 // Beat unit: size in quarter-note beats of ONE pulse (the denominator unit).
 // den=4 → 1 (one 1/4 per pulse)
@@ -1302,6 +1415,11 @@ let zoomLevel=1.0; // 0.5 to 2.0 // 'portrait' | 'landscape'
 const A4={portrait:{w:794},landscape:{w:1123}};
 function toggleOrientation(){
   scoreOrientation=scoreOrientation==='portrait'?'landscape':'portrait';
+  _updOrientIcon();
+  applyOrientation();
+  resizeCv(); doRender();
+}
+function _updOrientIcon(){
   const icon=document.getElementById('orientIcon');
   if(scoreOrientation==='landscape'){
     icon.setAttribute('viewBox','0 0 22 18');
@@ -1310,8 +1428,6 @@ function toggleOrientation(){
     icon.setAttribute('viewBox','0 0 18 22');
     icon.innerHTML='<rect x="3" y="1" width="12" height="20" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/>';
   }
-  applyOrientation();
-  resizeCv(); doRender();
 }
 function applyOrientation(){
   const w=Math.round((A4[scoreOrientation]||A4.portrait).w*zoomLevel);
@@ -1335,17 +1451,15 @@ function onZoomSlider(){
 }
 function newScore(){
   showConfirm('Nuovo spartito?','Le modifiche non salvate andranno perse.',()=>{
-    saveState();score.measures=[];
-    for(let i=0;i<16;i++) score.measures.push({notes:[]});
-    score.selectedMeasure=-1;
-    resizeCv();doRender();updSt();
+    // A new score is a new document: it must not be saved over the file opened before
+    _resetToBlank();
   });
 }
 function clearAll(){
-  showConfirm('Cancella tutto?','Tutte le note e le pause inserite saranno eliminate. L\u2019operazione non può essere annullata.',()=>{
+  showConfirm('Cancella tutto?','Tutte le note e le pause inserite saranno eliminate. Puoi annullare l\u2019operazione con \u21a9 (Ctrl+Z).',()=>{
     saveState();
     score.measures.forEach(m=>{ m.notes=[]; });
-    score.selectedMeasure=-1;
+    score.selectedMeasure=-1; noteCursor=null;
     resizeCv();doRender();updSt();
   });
 }
@@ -1353,18 +1467,48 @@ function clearAll(){
 // =====================================================================
 // TOOLBAR
 // =====================================================================
+// Exclusive editing tools: tie / eraser / pointer / selection / text / edit-pitch.
+// Only one at a time can be active; activating one (or choosing a figure)
+// switches the others off, so a click on the score always does one thing.
+function _exitTools(except){
+  let needText=false;
+  if(except!=='tie' && tool.tieMode){
+    tool.tieMode=false; tool.tiePending=null;
+    document.getElementById('legBtn').classList.remove('active');
+  }
+  if(except!=='eraser' && tool.eraser){ tool.eraser=false; document.getElementById('eraserBtn').classList.remove('active'); }
+  if(except!=='pointer' && tool.pointer){ tool.pointer=false; document.getElementById('pointerBtn').classList.remove('active'); needText=true; }
+  if(except!=='select' && tool.select){
+    tool.select=false; score.pasteTargets=[]; score.selMode='copy'; score.selRange=null;
+    if(except!=='pointer') score.selMeasures=[];
+    document.getElementById('selectBtn').classList.remove('active');
+  }
+  if(except!=='text' && tool.textMode){
+    tool.textMode=false; document.getElementById('textToolBtn').classList.remove('active');
+    const ae=document.activeElement;
+    if(ae && ae.closest && ae.closest('#textLayer')) ae.blur();
+    needText=true;
+  }
+  if(except!=='editPitch' && tool.editPitch){ tool.editPitch=false; document.getElementById('editPitchBtn').classList.remove('active'); }
+  document.getElementById('scorePaper').style.cursor='crosshair';
+  document.getElementById('ghostCanvas').style.cursor='';
+  clrGhost();
+  if(needText) renderTextLayer();
+}
 function selDur(d){
-  // Deactivate tie mode when a note tool is selected
-  if(tool.tieMode){ tool.tieMode=false; tool.tiePending=null; document.getElementById('legBtn').classList.remove('active'); document.getElementById('solfDisplay').textContent=t('ready'); }
-  tool.dur=d; tool.eraser=false;
+  // Choosing a figure always returns to note-insertion mode
+  const hadTool=tool.tieMode||tool.eraser||tool.pointer||tool.select||tool.textMode||tool.editPitch;
+  _exitTools(null);
+  if(hadTool && !pb.playing && !_tupletMode) document.getElementById('solfDisplay').textContent=t('ready');
+  tool.dur=d;
   document.querySelectorAll('.nb[id^="dn-"]:not(#dn-dot)').forEach(b=>b.classList.remove('active'));
   const el=document.getElementById('dn-'+d); if(el) el.classList.add('active');
-  document.getElementById('eraserBtn').classList.remove('active');
   document.getElementById('stTool').textContent=t('tool_prefix')+(DURS[d]?.lbl||d);
   // Restore dot button state
   const dotEl=document.getElementById('dn-dot');
   dotEl.classList.toggle('active',tool.dots>0);
   dotEl.style.color=tool.dots>0?'#fff':'#8a8678';
+  if(hadTool) doRender();
 }
 function togDot(){
   tool.dots=(tool.dots+1)%3; // cycle 0→1→2→0
@@ -1383,36 +1527,25 @@ function selAcc(a){
 }
 function togBeam(){
   // "Legatura" button toggles TIE mode
-  tool.tieMode=!tool.tieMode;
+  const on=!tool.tieMode;
+  _exitTools(on?'tie':null);
+  tool.tieMode=on;
   tool.tiePending=null;
-  if(tool.tieMode){
-    // Deactivate all other exclusive tools so tieMode block in onCC is reached
-    tool.pointer=false; tool.eraser=false; tool.select=false;
-    tool.textMode=false; tool.editPitch=false;
-    document.getElementById('pointerBtn').classList.remove('active');
-    document.getElementById('eraserBtn').classList.remove('active');
-    document.getElementById('selectBtn').classList.remove('active');
-    document.getElementById('textToolBtn').classList.remove('active');
-    document.getElementById('editPitchBtn').classList.remove('active');
+  if(on){
     document.getElementById('scorePaper').style.cursor='crosshair';
     document.getElementById('ghostCanvas').style.cursor='crosshair';
-    document.getElementById('solfDisplay').textContent='Legatura: clicca la prima nota';
+    document.getElementById('solfDisplay').textContent=t('tie_start');
   } else {
     document.getElementById('solfDisplay').textContent=t('ready');
-    document.getElementById('scorePaper').style.cursor='crosshair';
-    document.getElementById('ghostCanvas').style.cursor='';
   }
   document.getElementById('legBtn').classList.toggle('active',tool.tieMode);
   doRender();
 }
 function togEditPitch(){
-  tool.editPitch=!tool.editPitch;
-  if(tool.editPitch){
-    tool.eraser=false; tool.pointer=false; tool.select=false; tool.textMode=false;
-    document.getElementById('eraserBtn').classList.remove('active');
-    document.getElementById('pointerBtn').classList.remove('active');
-    document.getElementById('selectBtn').classList.remove('active');
-    document.getElementById('textToolBtn').classList.remove('active');
+  const on=!tool.editPitch;
+  _exitTools(on?'editPitch':null);
+  tool.editPitch=on;
+  if(on){
     document.getElementById('scorePaper').style.cursor='crosshair';
     document.getElementById('ghostCanvas').style.cursor='crosshair';
     // Move noteCursor to first real note if none set
@@ -1426,72 +1559,48 @@ function togEditPitch(){
         }
       }
     }
-    doRender();
-  } else {
-    document.getElementById('scorePaper').style.cursor='crosshair';
-    document.getElementById('ghostCanvas').style.cursor='';
-    doRender();
   }
   document.getElementById('editPitchBtn').classList.toggle('active',tool.editPitch);
+  doRender();
 }
 function togEraser(){
-  tool.eraser=!tool.eraser;
-  tool.pointer=false; tool.select=false; tool.textMode=false; tool.tieMode=false; tool.tiePending=null;
-  document.getElementById('textToolBtn').classList.remove('active');
-  document.getElementById('legBtn').classList.remove('active');
-  document.getElementById('eraserBtn').classList.toggle('active',tool.eraser);
-  document.getElementById('pointerBtn').classList.remove('active');
-  document.getElementById('selectBtn').classList.remove('active');
+  const on=!tool.eraser;
+  _exitTools(on?'eraser':null);
+  tool.eraser=on;
   score.selRange=null;
-  document.getElementById('scorePaper').style.cursor='crosshair';
-  document.getElementById('ghostCanvas').style.cursor='';
+  document.getElementById('eraserBtn').classList.toggle('active',tool.eraser);
   if(tool.eraser) document.querySelectorAll('.nb[id^="dn-"]:not(#dn-dot):not(#eraserBtn)').forEach(b=>b.classList.remove('active'));
   else selDur(tool.dur);
 }
 function togPointer(){
-  tool.pointer=!tool.pointer;
-  tool.eraser=false; tool.select=false; tool.textMode=false; tool.tieMode=false; tool.tiePending=null;
-  document.getElementById('textToolBtn').classList.remove('active');
-  document.getElementById('legBtn').classList.remove('active');
+  const on=!tool.pointer;
+  _exitTools(on?'pointer':null);
+  tool.pointer=on;
   document.getElementById('pointerBtn').classList.toggle('active',tool.pointer);
-  document.getElementById('eraserBtn').classList.remove('active');
-  document.getElementById('selectBtn').classList.remove('active');
   if(tool.pointer){
     document.getElementById('scorePaper').style.cursor='default';
     document.getElementById('ghostCanvas').style.cursor='default';
     document.querySelectorAll('.nb[id^="dn-"]:not(#dn-dot):not(#pointerBtn)').forEach(b=>b.classList.remove('active'));
   } else {
-    document.getElementById('scorePaper').style.cursor='crosshair';
-    document.getElementById('ghostCanvas').style.cursor='';
     selDur(tool.dur);
   }
   renderTextLayer();
 }
 function togSelect(){
-  tool.select=!tool.select;
-  if(tool.select){
-    tool.pointer=false; tool.eraser=false; tool.textMode=false;
-    document.getElementById('textToolBtn').classList.remove('active');
-    document.getElementById('pointerBtn').classList.remove('active');
-    document.getElementById('eraserBtn').classList.remove('active');
-    // Clear any previous selection state
-    score.selRange=null;
-    score.selMeasures=[];   // list of individually selected measure indices
-    score.pasteTargets=[];  // list of paste-target measure indices
-    score.selMode='copy';   // 'copy' = selecting source; 'paste' = selecting targets
-    doRender();
+  const on=!tool.select;
+  _exitTools(on?'select':null);
+  tool.select=on;
+  // Start (or end) with a clean selection state
+  score.selRange=null;
+  score.selMeasures=[];   // list of individually selected measure indices
+  score.pasteTargets=[];  // list of paste-target measure indices
+  score.selMode='copy';   // 'copy' = selecting source; 'paste' = selecting targets
+  if(on){
     document.getElementById('scorePaper').style.cursor='copy';
     document.getElementById('ghostCanvas').style.cursor='copy';
-  } else {
-    score.selRange=null;
-    score.selMeasures=[];
-    score.pasteTargets=[];
-    score.selMode='copy';
-    document.getElementById('scorePaper').style.cursor='crosshair';
-    document.getElementById('ghostCanvas').style.cursor='';
-    doRender();
   }
   document.getElementById('selectBtn').classList.toggle('active',tool.select);
+  doRender();
 }
 function toggleFullscreen(){
   if(!document.fullscreenElement){
@@ -1579,17 +1688,41 @@ function measureWeight(mi){
   const raw=notes.reduce((s,n)=>{
     const d=DURS[n.duration]; if(!d) return s+MIN_SLOT;
     const nb=noteBeats(n);
-    return s + MIN_SLOT + Math.pow(nb, 0.40)*14;
+    // With labels shown, each figure needs at least the room for its label
+    return s + Math.max(MIN_SLOT + Math.pow(nb, 0.40)*14, labelRoom(n));
   },0);
   return Math.max(raw, MIN_MEASURE_W);
+}
+
+// Width (px) needed under a figure for its solfège label, 0 if labels are hidden
+const _lblWidthCache=new Map();
+let _lblMeasureCtx=null;
+function labelText(n){
+  const d=DURS[n.duration]; if(!d) return '';
+  if(d.rest) return pauseLblFromNote(n);
+  return tool.mode==='ta' ? taLblFromNote(n) : noteLblFromNote(n);
+}
+function labelRoom(n){
+  const cb=document.getElementById('showLabels');
+  if(!cb || !cb.checked) return 0;
+  const txt=labelText(n);
+  let w=_lblWidthCache.get(txt);
+  if(w===undefined){
+    if(!_lblMeasureCtx) _lblMeasureCtx=document.createElement('canvas').getContext('2d');
+    _lblMeasureCtx.font='bold 11px Source Code Pro,monospace';
+    w=_lblMeasureCtx.measureText(txt).width;
+    _lblWidthCache.set(txt,w);
+  }
+  return w+10;
 }
 
 function measLayout(mi){
   const {W,mpr,nm}=layout();
   const row=Math.floor(mi/mpr), col=mi%mpr;
-  // Row 0 only: extra space consumed by time signature + key signature
+  // Time signature only on row 0; the key signature is repeated on every row,
+  // so its space is reserved on every row (otherwise it overlaps the first note)
   const rTSW=row===0?TSW:0;
-  const rKSW=row===0?keySigWidth():0;
+  const rKSW=keySigWidth();
   const rowStart=row*mpr;
   const rowEnd=Math.min(rowStart+mpr,nm);
 
@@ -1630,7 +1763,7 @@ function noteXs(mi){
     const d=DURS[n.duration]; if(!d) return MIN_SLOT;
     const nb=noteBeats(n);
     // Use cube-root for better compression of very short notes
-    return MIN_SLOT + Math.pow(nb, 0.55) * 28;
+    return Math.max(MIN_SLOT + Math.pow(nb, 0.55) * 28, labelRoom(n)*0.8);
   });
   const totalRaw=rawWeights.reduce((a,b)=>a+b,0);
   // Leave a small right margin
@@ -1656,12 +1789,17 @@ function usedBeats(mi){
 // RENDER
 // =====================================================================
 function doRender(){
+  sanitizeTies();
+  repairTuplets();
   resizeCv();
   const cv=document.getElementById('scoreCanvas');
   const ctx=cv.getContext('2d');
   const {W,mpr,nm,nr}=layout();
+  ctx.setTransform(1,0,0,1,0,0);
   ctx.clearRect(0,0,cv.width,cv.height);
-  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,cv.height);
+  const k=canvasScale();
+  ctx.setTransform(k,0,0,k,0,0);
+  ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,W,logicalH());
 
   for(let row=0;row<nr;row++){
     const tl=row*ROW_H+PAD_T;
@@ -1959,6 +2097,10 @@ function renderMeasure(ctx,mi,mX,tl,mw){
   if(mi===pb.curM){
     ctx.fillStyle='rgba(200,112,32,.08)';ctx.fillRect(mX+1,tl-10,mw-2,STAFF_H+20);
   }
+  // Measure holding more than the time signature allows (e.g. after changing the metre)
+  if(m.notes.length && usedBeats(mi)>bpm()+0.001){
+    ctx.fillStyle='rgba(200,40,40,.10)';ctx.fillRect(mX+1,tl-10,mw-2,STAFF_H+20);
+  }
   ctx.fillStyle='#c0bbb0';ctx.font='8px Source Code Pro,monospace';
   ctx.textAlign='left';ctx.fillText(mi+1,mX+3,tl-15);
   if(!m.notes.length) return;
@@ -2024,7 +2166,9 @@ function renderMeasure(ctx,mi,mX,tl,mw){
       const hx=xL+NHW+3;
       // Stem x: RIGHT side of head if stemUp, LEFT side if stemDown
       const sx=stemUp ? hx+NHW : hx-NHW;
-      const sey=stemUp ? ny-30 : ny+30;
+      // Stem length: one octave; notes on ledger lines get a stem reaching the middle line
+      const midLine=tl+STAFF_H/2;
+      const sey=stemUp ? Math.min(ny-30, midLine) : Math.max(ny+30, midLine);
 
       drawLedgers(ctx,hx,ny,tl,isP);
       drawHead(ctx,n.duration,hx,ny,isP);
@@ -2054,12 +2198,15 @@ function renderMeasure(ctx,mi,mX,tl,mw){
           }
         }
       }
-      const ndots=n.dots||0;
+      const ndots=n.dots||((n.dot||n.dotted)?1:0);
       if(ndots>0){
         ctx.fillStyle=isP?'#c87020':'#181610';
-        ctx.beginPath();ctx.arc(hx+NHW+5,ny-2,2.3,0,Math.PI*2);ctx.fill();
+        // Augmentation dots always sit in a space: a note on a line gets its dot in the space above
+        const onLine=Math.round((ny-tl)/(SLS/2))%2===0;
+        const dy=onLine?ny-SLS/2:ny-1;
+        ctx.beginPath();ctx.arc(hx+NHW+5,dy,2.3,0,Math.PI*2);ctx.fill();
         if(ndots===2){
-          ctx.beginPath();ctx.arc(hx+NHW+11,ny-2,2.3,0,Math.PI*2);ctx.fill();
+          ctx.beginPath();ctx.arc(hx+NHW+11,dy,2.3,0,Math.PI*2);ctx.fill();
         }
       }
       if(n.accidental){
@@ -2087,66 +2234,27 @@ function renderMeasure(ctx,mi,mX,tl,mw){
       let lbl;
       if(d.rest){
         lbl=pauseLblFromNote(n);
-      } else if(n.tieEnd){
-        // Tied continuation: show only vowel extension, not full note name.
-        // If also tieStart (middle of a chain), never close with OL — that belongs to the final tieEnd note.
-        const isAlsoTieStart=!!n.tieStart;
-        if(tool.mode==='ta'){
-          const nb=Math.max(1,Math.round(beats));
-          lbl=Array(nb).fill('A').join(' - ');
-        } else {
-          const pitch=n.pitch;
-          const nb=Math.max(1,Math.round(beats));
-          if(pitch==='SOL'){
-            if(isAlsoTieStart){
-              // Middle of chain: all O, never OL
-              lbl=Array(nb).fill('O').join(' - ');
-            } else {
-              // Final tieEnd: last syl is OL
-              if(nb===1){ lbl='OL'; }
-              else { const parts=Array(nb-1).fill('O'); parts.push('OL'); lbl=parts.join(' - '); }
-            }
-          } else {
-            const vowel=pitch[pitch.length-1].toUpperCase();
-            lbl=Array(nb).fill(vowel).join(' - ');
-          }
-        }
-      } else if(n.tieStart && !n.tieEnd){
-        // Tie-start note: full syllables for its duration, but NO closing syllable
-        // (the closing "OL" or final vowel belongs to the tieEnd note).
-        // e.g. SOL 2/4 tieStart → "SO - O"  (not "SO - OL")
-        //      SOL 1/4 tieStart → "SO"       (not "SOL")
-        //      RE  2/4 tieStart → "RE - E"   (unchanged, E is both middle and closing)
-        //      TA  2/4 tieStart → "TA - A"   (unchanged)
-        if(tool.mode==='ta'){
-          const nb=Math.max(1,Math.round(noteBeats(n)));
-          const parts=['TA']; for(let i=1;i<nb;i++) parts.push('A');
-          lbl=parts.join(' - ');
-        } else if(n.pitch==='SOL'){
-          const nb=Math.max(1,Math.round(noteBeats(n)));
-          // All middle syls → 'O', first → 'SO', never 'OL'
-          if(nb===1) lbl='SO';
-          else { const parts=['SO']; for(let i=1;i<nb;i++) parts.push('O'); lbl=parts.join(' - '); }
-        } else {
-          // Other pitches: first syl = pitch name, remaining = last vowel
-          // No special closing syl needed (e.g. RE→E, DO→O, LA→A)
-          const nb=Math.max(1,Math.round(noteBeats(n)));
-          const pitch=n.pitch;
-          const vowel=pitch[pitch.length-1].toUpperCase();
-          if(nb===1) lbl=pitch.toUpperCase();
-          else { const parts=[pitch.toUpperCase()]; for(let i=1;i<nb;i++) parts.push(vowel); lbl=parts.join(' - '); }
-        }
       } else if(tool.mode==='ta'){
+        // tieStart/tieEnd are handled inside the label functions (continuations
+        // never repeat the name; SOL closes with "OL" only on the last tied note)
         lbl=taLblFromNote(n);
       } else {
         lbl=noteLblFromNote(n);
       }
       ctx.fillStyle=isP?'#c87020':'#5a4820';
-      ctx.font='bold 11px Source Code Pro,monospace';ctx.textAlign='left';
+      ctx.textAlign='left';
       let lblY=tl+STAFF_H+38;
       if(!d.rest && n.pitch){
         const ny=stepY(n.pitch,n.octave,tl);
         if(ny>tl+STAFF_H+10) lblY=Math.max(lblY, ny+22);
+      }
+      // Fit long labels in the space available up to the next figure (or the bar line)
+      const avail=((ni+1<m.notes.length)?pos[ni+1]:(mX+mw))-xL-3;
+      let fsz=11;
+      ctx.font=`bold ${fsz}px Source Code Pro,monospace`;
+      if(ctx.measureText(lbl).width>avail){
+        lbl=lbl.replace(/ - /g,'-');
+        while(fsz>8.5 && ctx.measureText(lbl).width>avail){ fsz-=0.5; ctx.font=`bold ${fsz}px Source Code Pro,monospace`; }
       }
       ctx.fillText(lbl,xL+1,lblY);
     }
@@ -2239,9 +2347,11 @@ function drawRest(ctx,dur,xL,tl,isP,dotted,ndots,yOffset){
   }
   const rd=ndots||0;
   if(dotted||rd>0){
-    ctx.beginPath();ctx.arc(cx+14,tl+yo+STAFF_H/2-2,2.2,0,Math.PI*2);ctx.fill();
+    // dot in the third space (never on the middle line)
+    const ry=tl+yo+SLS*1.5;
+    ctx.beginPath();ctx.arc(cx+14,ry,2.2,0,Math.PI*2);ctx.fill();
     if(rd===2){
-      ctx.beginPath();ctx.arc(cx+20,tl+yo+STAFF_H/2-2,2.2,0,Math.PI*2);ctx.fill();
+      ctx.beginPath();ctx.arc(cx+20,ry,2.2,0,Math.PI*2);ctx.fill();
     }
   }
 }
@@ -2286,53 +2396,88 @@ function drawFlags(ctx,beams,sx,sey,stemUp,isP){
   }
 }
 
+// Effective beam map: a note is drawn as beamed only if it has a beamable
+// figure (croma or shorter, not a rest) and its group has at least 2 such notes.
+// Anything else gets its own stem and flag (prevents stem-less notes).
 function buildBmap(notes){
-  return notes.map(n=>(n.beamGroupId!==undefined&&n.beamGroupId!==null)?n.beamGroupId:null);
+  const raw=notes.map(n=>(n.beamGroupId!==undefined&&n.beamGroupId!==null&&!DURS[n.duration]?.rest&&n.pitch&&(DURS[n.duration]?.beams||0)>0)?n.beamGroupId:null);
+  const cnt={};
+  raw.forEach(g=>{ if(g!==null) cnt[g]=(cnt[g]||0)+1; });
+  return raw.map(g=>(g!==null&&cnt[g]>=2)?g:null);
 }
 
 function drawBeams(ctx,notes,bmap,pos,tl){
   const seen=new Set();
+  const midY=tl+STAFF_H/2;
   for(let i=0;i<notes.length;i++){
     const gid=bmap[i]; if(gid===null||seen.has(gid)) continue;
     seen.add(gid);
     const grp=notes.map((_,j)=>j).filter(j=>bmap[j]===gid);
     if(grp.length<2) continue;
-    const minB=Math.min(...grp.map(j=>DURS[notes[j].duration]?.beams||0));
-    if(minB===0) continue;
+    const beamsOf=j=>DURS[notes[j].duration]?.beams||0;
+    const maxB=Math.max(...grp.map(beamsOf));
 
     // Determine stem direction by average note Y
-    const avgNy=grp.reduce((s,ni)=>{const n=notes[ni];return s+stepY(n.pitch,n.octave,tl);},0)/grp.length;
-    const su=avgNy>(tl+STAFF_H/2);
+    const getNY=ni=>stepY(notes[ni].pitch,notes[ni].octave,tl);
+    const avgNy=grp.reduce((s,ni)=>s+getNY(ni),0)/grp.length;
+    const su=avgNy>midY;
     const STEM_LEN=32;
+    const BEAM_GAP=5;
+    // Shortest stem allowed between a note head and the innermost beam
+    const MIN_STEM=20+(maxB-1)*BEAM_GAP;
 
-    // Compute head X and natural stem tip for each note in group
+    // Compute head X and stem X for each note in group
     const getHX=ni=>pos[ni]+NHW+3;
     const getSX=ni=>{const hx=getHX(ni);return su?hx+NHW:hx-NHW;};
-    const getNY=ni=>stepY(notes[ni].pitch,notes[ni].octave,tl);
 
-    // Beam endpoints: connect first and last stem tips, slanted
-    const x0=getSX(grp[0]),   y0=getNY(grp[0])   +(su?-STEM_LEN:STEM_LEN);
-    const x1=getSX(grp[grp.length-1]), y1=getNY(grp[grp.length-1])+(su?-STEM_LEN:STEM_LEN);
+    // Beam endpoints: first and last stem tips, with a limited slant
+    const x0=getSX(grp[0]), x1=getSX(grp[grp.length-1]);
+    let y0=getNY(grp[0])+(su?-STEM_LEN:STEM_LEN);
+    let y1=getNY(grp[grp.length-1])+(su?-STEM_LEN:STEM_LEN);
+    const MAX_SLANT=10;
+    if(Math.abs(y1-y0)>MAX_SLANT){
+      const mid=(y0+y1)/2, sg=Math.sign(y1-y0);
+      y0=mid-sg*MAX_SLANT/2; y1=mid+sg*MAX_SLANT/2;
+    }
     const totalX=x1-x0||1;
+    const beamAt=x=>y0+((x-x0)/totalX)*(y1-y0);
+    // Move the beam away from the heads so that no stem is too short
+    // (wide-range groups would otherwise have the beam crossing note heads)
+    let shift=0;
+    for(const ni of grp){
+      const ny=getNY(ni), by=beamAt(getSX(ni));
+      if(su) shift=Math.max(shift, by-(ny-MIN_STEM));
+      else   shift=Math.max(shift, (ny+MIN_STEM)-by);
+    }
+    if(su){ y0-=shift; y1-=shift; } else { y0+=shift; y1+=shift; }
+    // Stems of notes on ledger lines reach at least the middle line
+    if(su && Math.min(y0,y1)>midY){ const d=Math.min(y0,y1)-midY; y0-=d; y1-=d; }
+    if(!su && Math.max(y0,y1)<midY){ const d=midY-Math.max(y0,y1); y0+=d; y1+=d; }
 
-    // Draw stems for each note in group up to the slanted beam
+    // Draw stems for each note in group up to the beam
     ctx.strokeStyle='#181610';ctx.lineWidth=1.7;
     for(const ni of grp){
-      const hx=getHX(ni);
       const sx=getSX(ni);
-      const ny=getNY(ni);
-      // Interpolate beam Y at this stem X
-      const t2=(sx-x0)/totalX;
-      const beamY0=y0+t2*(y1-y0);
-      ctx.beginPath();ctx.moveTo(sx,ny);ctx.lineTo(sx,beamY0);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(sx,getNY(ni));ctx.lineTo(sx,beamAt(sx));ctx.stroke();
     }
 
-    // Draw beam bars
-    const BEAM_GAP=su?5:-5;
-    for(let b=0;b<minB;b++){
-      const off=b*BEAM_GAP;
-      ctx.strokeStyle='#181610';ctx.lineWidth=3.5;
-      ctx.beginPath();ctx.moveTo(x0,y0+off);ctx.lineTo(x1,y1+off);ctx.stroke();
+    // Primary beam across the whole group
+    ctx.strokeStyle='#181610';ctx.lineWidth=3.5;
+    ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();
+    // Secondary beams: over consecutive notes that need them; a single note
+    // gets a short partial beam (e.g. croma + semicroma in an old file)
+    const dir=su?1:-1;
+    for(let b=1;b<maxB;b++){
+      const off=b*BEAM_GAP*dir;
+      let k=0;
+      while(k<grp.length){
+        if(beamsOf(grp[k])<=b){ k++; continue; }
+        let e=k; while(e+1<grp.length && beamsOf(grp[e+1])>b) e++;
+        let xa=getSX(grp[k]), xb=getSX(grp[e]);
+        if(e===k){ const STUB=9; if(k<grp.length-1) xb=xa+STUB; else xa=xb-STUB; }
+        ctx.beginPath();ctx.moveTo(xa,beamAt(xa)+off);ctx.lineTo(xb,beamAt(xb)+off);ctx.stroke();
+        k=e+1;
+      }
     }
   }
 }
@@ -2347,65 +2492,50 @@ function drawTieArc(ctx,x1,x2,arcY,stemUp){
   ctx.stroke();
 }
 
-// Draw tie arcs within a measure
+// Right end of the tie start: after the head (and after any augmentation dots)
+function _tieX1(n,xL){ return xL+NHW+3+NHW+((n.dots||((n.dot||n.dotted)?1:0))?(n.dots===2?13:7):0); }
+
+// Draw tie arcs within a measure (a tie always joins a note to the next one)
 function drawTies(ctx,notes,pos,tl){
-  for(let i=0;i<notes.length;i++){
-    const n=notes[i];
-    if(!n.tieStart) continue;
-    // Find next tieEnd in same measure
-    for(let j=i+1;j<notes.length;j++){
-      if(notes[j].tieEnd){
-        const x1=(pos[i]||0)+NHW+3+NHW;
-        const x2=(pos[j]||0)+NHW+3-NHW;
-        const ny=stepY(n.pitch,n.octave,tl);
-        const stemUp=ny>(tl+STAFF_H/2);
-        drawTieArc(ctx,x1,x2,ny+(stemUp?9:-9),stemUp);
-        break;
-      }
-    }
+  for(let i=0;i<notes.length-1;i++){
+    const n=notes[i], n2=notes[i+1];
+    if(!n.tieStart || !n2.tieEnd || !n.pitch) continue;
+    const x1=_tieX1(n,pos[i]||0);
+    const x2=(pos[i+1]||0)+NHW+3-NHW;
+    const ny=stepY(n.pitch,n.octave,tl);
+    const stemUp=ny>(tl+STAFF_H/2);
+    drawTieArc(ctx,x1,x2,ny+(stemUp?9:-9),stemUp);
   }
 }
 
-// Draw cross-measure ties (called from doRender after all measures are drawn)
+// Draw cross-measure ties (called from doRender after all measures are drawn):
+// last note of a measure tied to the first note of the next measure
 function drawCrossMeasureTies(ctx){
-  const {W,mpr,nm,nr}=layout();
+  const {W}=layout();
   for(let mi=0;mi<score.measures.length-1;mi++){
     const notes=score.measures[mi].notes;
-    for(let ni=notes.length-1;ni>=0;ni--){
-      const n=notes[ni];
-      if(!n.tieStart) continue;
-      // Check if next measure starts with tieEnd of same pitch
-      const nextNotes=score.measures[mi+1].notes;
-      for(let nj=0;nj<nextNotes.length;nj++){
-        const n2=nextNotes[nj];
-        if(n2.tieEnd && n2.pitch===n.pitch && n2.octave===n.octave){
-          const {mX:mX1,mw:mw1,topLine:tl1}=getMeasLayout(mi);
-          const pos1=noteXs(mi);
-          const {mX:mX2,topLine:tl2}=getMeasLayout(mi+1);
-          const pos2=noteXs(mi+1);
-          if(tl1===tl2){
-            // Same row: draw arc
-            const x1=(pos1[ni]||mX1)+NHW+3+NHW;
-            const x2=(pos2[nj]||mX2)+NHW+3-NHW;
-            const ny=stepY(n.pitch,n.octave,tl1);
-            const stemUp=ny>(tl1+STAFF_H/2);
-            drawTieArc(ctx,x1,x2,ny+(stemUp?9:-9),stemUp);
-          } else {
-            // Different rows: draw to end of first row and from start of second
-            const x1=(pos1[ni]||mX1)+NHW+3+NHW;
-            const x1end=W-MX-4;
-            const x2start=MX+CLW+(mi+1===0?TSW:0)+4;
-            const x2=(pos2[nj]||mX2)+NHW+3-NHW;
-            const ny1=stepY(n.pitch,n.octave,tl1);
-            const ny2=stepY(n.pitch,n.octave,tl2);
-            const su=ny1>(tl1+STAFF_H/2);
-            drawTieArc(ctx,x1,x1end,ny1+(su?9:-9),su);
-            drawTieArc(ctx,x2start,x2,ny2+(su?9:-9),su);
-          }
-          break;
-        }
-      }
-      break;
+    const nextNotes=score.measures[mi+1].notes;
+    if(!notes.length || !nextNotes.length) continue;
+    const ni=notes.length-1, n=notes[ni], n2=nextNotes[0];
+    if(!n.tieStart || !n2.tieEnd || !n.pitch) continue;
+    const {mX:mX1,topLine:tl1}=getMeasLayout(mi);
+    const pos1=noteXs(mi);
+    const {mX:mX2,topLine:tl2}=getMeasLayout(mi+1);
+    const pos2=noteXs(mi+1);
+    const x1=_tieX1(n,pos1[ni]||mX1);
+    const x2=(pos2[0]||mX2)+NHW+3-NHW;
+    const ny1=stepY(n.pitch,n.octave,tl1);
+    const su=ny1>(tl1+STAFF_H/2);
+    if(tl1===tl2){
+      drawTieArc(ctx,x1,x2,ny1+(su?9:-9),su);
+    } else {
+      // Different rows: half tie to the end of the first row, half tie from the start of the next
+      const {mX:lastMX,mw:lastMW}=getMeasLayout(mi);
+      const x1end=Math.max(x1+12, lastMX+lastMW-2);
+      const x2start=Math.min(x2-12, mX2-4);
+      const ny2=stepY(n2.pitch,n2.octave,tl2);
+      drawTieArc(ctx,x1,x1end,ny1+(su?9:-9),su);
+      drawTieArc(ctx,x2start,x2,ny2+(su?9:-9),su);
     }
   }
 }
@@ -2514,40 +2644,20 @@ function noteLblFromNote(note){
 function pauseLblFromNote(note){
   const chunks=_durationChunks(note);
   const bu=getBeatUnit();
-  const den=parseInt((score.timeSig||'4/4').split('/')[1])||4;
   // Counting words — enough for up to 12/8 (12 syllables)
   const countWords=['uno','due','tre','quattro','cinque','sei','sette','otto',
                     'nove','dieci','undici','dodici'];
   const syls=[];
 
-  if(den===8){
-    // Denominator 8: global counter across ALL chunks; sub-unit → "un"
-    let globalCtr=0;
-    for(const chunkBeats of chunks){
-      const n=_sylCount(chunkBeats);
-      if(chunkBeats < bu-0.001){
-        // Smaller than 1/8 → "un"
-        for(let i=0;i<n;i++) syls.push('un');
-      } else {
-        for(let i=0;i<n;i++){
-          syls.push(countWords[Math.min(globalCtr, countWords.length-1)]);
-          globalCtr++;
-        }
-      }
-    }
-  } else {
-    // Denominator 4 or 2: per-chunk fresh counter (original behaviour)
-    for(const chunkBeats of chunks){
-      const n=_sylCount(chunkBeats);
-      if(chunkBeats < bu-0.001){
-        for(let i=0;i<n;i++) syls.push('un');
-      } else {
-        let freshCtr=0;
-        for(let i=0;i<n;i++){
-          syls.push(countWords[Math.min(freshCtr, countWords.length-1)]);
-          freshCtr++;
-        }
-      }
+  // Every chunk (figure, first dot, second dot) restarts the count: e.g.
+  // 3/8 pausa 1/4 puntata → "uno - due" + "uno"; 9/8 pausa 4/4 → "uno … otto".
+  // A chunk smaller than the pulse unit is spoken as "un".
+  for(const chunkBeats of chunks){
+    const n=_sylCount(chunkBeats);
+    if(chunkBeats < bu-0.001){
+      for(let i=0;i<n;i++) syls.push('un');
+    } else {
+      for(let i=0;i<n;i++) syls.push(countWords[Math.min(i, countWords.length-1)]);
     }
   }
   return syls.join(' - ');
@@ -2599,6 +2709,187 @@ function pauseLbl(beats,note){
 }
 
 // =====================================================================
+// EDIT HELPERS
+// =====================================================================
+// Ties (legature di valore) always join two consecutive notes of the same
+// pitch. Any tie left dangling by an edit (note erased, replaced, moved,
+// pitch changed...) is removed here, before every redraw.
+function sanitizeTies(){
+  let prev=null; // previous figure in reading order (null after an empty measure)
+  for(const m of score.measures){
+    if(!m.notes.length){ if(prev && prev.tieStart) prev.tieStart=false; prev=null; continue; }
+    for(const n of m.notes){
+      const isNote=!DURS[n.duration]?.rest && !!n.pitch;
+      if(n.tieStart && !isNote) n.tieStart=false;
+      const linked=!!(prev && prev.tieStart && isNote && n.tieEnd && prev.pitch===n.pitch && prev.octave===n.octave);
+      if(prev && prev.tieStart && !linked) prev.tieStart=false;
+      if(n.tieEnd && !linked) n.tieEnd=false;
+      prev=n;
+    }
+  }
+  if(prev && prev.tieStart) prev.tieStart=false;
+}
+
+// An irregular group must always contain all its figures (otherwise its
+// duration would be wrong). A group left incomplete (e.g. by an undo, or in an
+// older file) is completed with rests of the same figure. The group being
+// entered right now is left alone.
+function repairTuplets(){
+  score.measures.forEach(m=>{
+    const groups={};
+    m.notes.forEach((n,i)=>{ if(n.tuplet && n.tuplet.groupId!=null) (groups[n.tuplet.groupId]=groups[n.tuplet.groupId]||[]).push(i); });
+    Object.keys(groups).sort((a,b)=>groups[b][groups[b].length-1]-groups[a][groups[a].length-1]).forEach(gid=>{
+      if(_tupletMode && String(_tupletMode.groupId)===gid) return;
+      const idx=groups[gid];
+      const first=m.notes[idx[0]], tp=first.tuplet;
+      const need=(parseInt(tp.n)||idx.length)-idx.length;
+      if(need<=0) return;
+      const fig=first.duration.replace('rest-','');
+      const restDur=DURS['rest-'+fig]?'rest-'+fig:'rest-eighth';
+      let at=idx[idx.length-1];
+      for(let k=0;k<need;k++){
+        m.notes.splice(++at,0,{duration:restDur,dot:false,dotted:false,dots:0,pitch:null,octave:null,accidental:'',beamGroupId:null,tuplet:{...tp}});
+      }
+    });
+  });
+}
+
+// Position of the previous / next figure in reading order (across bar lines)
+function _prevPos(mi,ni){
+  if(ni>0) return {mi,ni:ni-1};
+  if(mi>0 && score.measures[mi-1].notes.length) return {mi:mi-1,ni:score.measures[mi-1].notes.length-1};
+  return null;
+}
+function _nextPos(mi,ni){
+  if(ni<score.measures[mi].notes.length-1) return {mi,ni:ni+1};
+  if(mi<score.measures.length-1 && score.measures[mi+1].notes.length) return {mi:mi+1,ni:0};
+  return null;
+}
+// All the notes tied together with the note at (mi,ni), in order
+function tieChain(mi,ni){
+  const at=p=>score.measures[p.mi].notes[p.ni];
+  let a={mi,ni}, guard=0;
+  while(at(a).tieEnd && guard++<500){ const p=_prevPos(a.mi,a.ni); if(!p) break; a=p; }
+  const out=[a]; let c=a; guard=0;
+  while(at(c).tieStart && guard++<500){ const q=_nextPos(c.mi,c.ni); if(!q) break; out.push(q); c=q; }
+  return out;
+}
+
+// Sounding alteration of a note (semitones): its own accidental; otherwise
+// an accidental written earlier in the same measure on the same note (it lasts
+// until the bar line); a tied continuation keeps the sound of the tied note;
+// otherwise the key signature.
+function effectiveAlter(mi,ni,depth){
+  const notes=score.measures[mi].notes; const n=notes[ni];
+  const val=a=>a==='sharp'?1:a==='flat'?-1:0;
+  if(n.accidental) return val(n.accidental);
+  if(n.tieEnd && (depth||0)<500){
+    const p=_prevPos(mi,ni);
+    if(p) return effectiveAlter(p.mi,p.ni,(depth||0)+1);
+  }
+  for(let j=ni-1;j>=0;j--){
+    const q=notes[j];
+    if(q.pitch===n.pitch && q.octave===n.octave && q.accidental) return val(q.accidental);
+  }
+  return keyMidiAdjust(n);
+}
+function noteMidi(mi,ni){
+  const n=score.measures[mi].notes[ni];
+  return (MIDI_B[n.pitch]||60)+((n.octave||4)-4)*12+effectiveAlter(mi,ni);
+}
+
+// Automatic beaming. Consecutive figures of the same value (croma or shorter)
+// are beamed together inside the same metric window:
+//   crome: 2/4, 4/4, 2/2 → half measure / 2 beats;  3/4 → each beat;  x/8 → each dotted quarter
+//   semicrome: each beat (each dotted quarter in x/8);  biscrome/semibiscrome: smaller windows
+// Rests and other values break the beam; irregular groups keep their own beam.
+let _beamCounter=0;
+function _beamSpan(beams){
+  const [num,den]=(score.timeSig||'4/4').split('/').map(x=>parseInt(x)||4);
+  if(beams===1){
+    if(den===8) return 1.5;
+    if(den===2) return 2;
+    return (num%2===0)?2:1;
+  }
+  if(beams===2) return den===8?1.5:1;
+  if(beams===3) return den===8?0.75:0.5;
+  return 0.25;
+}
+function rebeamMeasure(mi){
+  const notes=score.measures[mi]?.notes; if(!notes) return;
+  let pos=0;
+  const items=notes.map(n=>{ const st=pos; pos+=noteBeats(n); return {n,st}; });
+  items.forEach(({n})=>{ if(!n.tuplet) n.beamGroupId=null; });
+  let run=[], runKey=null, runWin=null;
+  const flush=()=>{
+    if(run.length>=2){ const gid='b'+mi+'_'+(++_beamCounter)+'_'+Date.now(); run.forEach(x=>x.beamGroupId=gid); }
+    run=[]; runKey=null; runWin=null;
+  };
+  for(const {n,st} of items){
+    const d=DURS[n.duration];
+    const beamable=d && !d.rest && n.pitch && (d.beams||0)>0 && !n.tuplet;
+    if(!beamable){ flush(); continue; }
+    const span=_beamSpan(d.beams);
+    const win=Math.floor(st/span+1e-6);
+    const winEnd=Math.floor((st+noteBeats(n))/span-1e-6);
+    if(winEnd!==win){ flush(); continue; } // crosses the window: stays alone (flag)
+    const key=n.duration+'|'+(n.dots||((n.dot||n.dotted)?1:0));
+    if(key!==runKey || win!==runWin) flush();
+    run.push(n); runKey=key; runWin=win;
+  }
+  flush();
+}
+
+// Erase the figure at (mi,ni). In an irregular group a note becomes a rest of the
+// same value (so the group stays complete); erasing a rest of the group removes
+// the whole group.
+function eraseNoteAt(mi,ni){
+  const notes=score.measures[mi]?.notes; if(!notes||!notes[ni]) return;
+  const n=notes[ni];
+  saveState();
+  if(n.tuplet){
+    if(!DURS[n.duration]?.rest){
+      const base=n.duration.replace('rest-','');
+      notes[ni]={duration:DURS['rest-'+base]?'rest-'+base:'rest-eighth',dot:false,dotted:false,dots:0,
+                 pitch:null,octave:null,accidental:'',beamGroupId:null,tuplet:{...n.tuplet}};
+    } else {
+      const gid=n.tuplet.groupId;
+      score.measures[mi].notes=notes.filter(x=>!(x.tuplet&&x.tuplet.groupId===gid));
+      if(_tupletMode && _tupletMode.groupId===gid){ _tupletMode=null; document.getElementById('tupletBtn').classList.remove('active'); }
+    }
+  } else {
+    notes.splice(ni,1);
+  }
+  rebeamMeasure(mi);
+  noteCursor=null;
+  doRender();
+}
+
+// Index of the figure whose head is nearest to x (logical px) in measure mi
+function nearestNoteIdx(mi,x,maxDist,filter){
+  const pos=noteXs(mi); const notes=score.measures[mi].notes;
+  let best=-1, bd=Infinity;
+  for(let i=0;i<pos.length;i++){
+    if(filter && !filter(notes[i],i)) continue;
+    const dd=Math.abs(x-(pos[i]+NHW+3));
+    if(dd<bd){ bd=dd; best=i; }
+  }
+  return (best>=0 && bd<=maxDist) ? best : -1;
+}
+
+// Short message in the display, then back to the normal status text
+let _flashTimer=null;
+function flash(msg,ms){
+  const sd=document.getElementById('solfDisplay');
+  sd.textContent=msg;
+  clearTimeout(_flashTimer);
+  _flashTimer=setTimeout(()=>{
+    if(pb.playing) return;
+    sd.textContent=_tupletMode?tupletStatusText():tool.tieMode?(tool.tiePending?t('tie_first'):t('tie_start')):t('ready');
+  },ms||1600);
+}
+
+// =====================================================================
 // MOUSE INTERACTION
 // =====================================================================
 const scCanvas=document.getElementById('scoreCanvas');
@@ -2629,9 +2920,11 @@ scCanvas.addEventListener('contextmenu',onRC);
 scCanvas.addEventListener('mousedown', e=>{
   if(e.button!==0) return;
   if(!tool.select) return;
-  const r=scCanvas.getBoundingClientRect();
-  const hit=getMeasAt(e.clientX-r.left, e.clientY-r.top);
+  const pt=cvPt(e);
+  const hit=getMeasAt(pt.x, pt.y);
   if(!hit) return;
+  // After "Copia" the next click chooses where to paste: no new selection
+  if(score.selMode==='paste' && !(e.ctrlKey||e.metaKey)) return;
   _drag.active=true; _drag.justDragged=false;
   _drag.startMi=hit.mi; _drag.endMi=hit.mi;
   // CTRL+click: toggle this measure in/out of selection
@@ -2650,8 +2943,8 @@ scCanvas.addEventListener('mousedown', e=>{
 });
 scCanvas.addEventListener('mousemove', e=>{
   if(!_drag.active || !tool.select) return;
-  const r=scCanvas.getBoundingClientRect();
-  const hit=getMeasAt(e.clientX-r.left, e.clientY-r.top);
+  const pt=cvPt(e);
+  const hit=getMeasAt(pt.x, pt.y);
   if(!hit) return;
   if(hit.mi===_drag.endMi) return;
   _drag.endMi=hit.mi;
@@ -2673,19 +2966,20 @@ function _dragRange(a,b){
 }
 
 function onMM(e){
-  if(tool.eraser||tool.pointer||tool.select||tool.editPitch){clrGhost();return;}
-  const r=scCanvas.getBoundingClientRect();
-  const x=e.clientX-r.left,y=e.clientY-r.top;
+  if(tool.eraser||tool.pointer||tool.select||tool.editPitch||tool.tieMode||tool.textMode){clrGhost();return;}
+  const {x,y}=cvPt(e);
   const hit=getMeasAt(x,y); if(!hit){clrGhost();return;}
   const d=DURS[tool.dur]; if(!d){clrGhost();return;}
   let pitch='DO',oct=4;
   if(!d.rest){const s=yStep(y,hit.tl);pitch=s.pitch;oct=s.octave;}
   drawGhost(hit,pitch,oct,x);
 }
-function clrGhost(){const gc=ghCanvas.getContext('2d');gc.clearRect(0,0,ghCanvas.width,ghCanvas.height);}
+function clrGhost(){const gc=ghCanvas.getContext('2d');gc.setTransform(1,0,0,1,0,0);gc.clearRect(0,0,ghCanvas.width,ghCanvas.height);}
 
 function drawGhost(hit,pitch,oct,mouseX){
-  const gc=ghCanvas.getContext('2d');gc.clearRect(0,0,ghCanvas.width,ghCanvas.height);
+  const gc=ghCanvas.getContext('2d');
+  gc.setTransform(1,0,0,1,0,0);gc.clearRect(0,0,ghCanvas.width,ghCanvas.height);
+  const gk=canvasScale(); gc.setTransform(gk,0,0,gk,0,0);
   const d=DURS[tool.dur]; if(!d) return;
   // Ghost follows mouse X exactly, but pitch/vertical from mouse Y
   const hx = mouseX !== undefined ? mouseX : hit.mX + MI + NHW + 3;
@@ -2729,32 +3023,26 @@ function drawGhost(hit,pitch,oct,mouseX){
 }
 
 // Right-click drag eraser state
-let _rmb={down:false};
-scCanvas.addEventListener('mousedown',e=>{if(e.button===2){_rmb.down=true;}});
-scCanvas.addEventListener('mouseup',e=>{if(e.button===2){_rmb.down=false;}});
+let _rmb={down:false,lastX:null};
+scCanvas.addEventListener('mousedown',e=>{if(e.button===2){_rmb.down=true;_rmb.lastX=null;}});
+document.addEventListener('mouseup',e=>{if(e.button===2){_rmb.down=false;}});
 scCanvas.addEventListener('mousemove',e=>{
   if(_rmb.down&&e.buttons===2){
-    const r=scCanvas.getBoundingClientRect();
-    const x=e.clientX-r.left,y=e.clientY-r.top;
+    const {x,y}=cvPt(e);
     const hit=getMeasAt(x,y); if(!hit) return;
-    // Find note near mouse X
-    const pos=noteXs(hit.mi);
-    let closest=-1,minDist=999;
-    for(let i=0;i<pos.length;i++){
-      const d=Math.abs(x-(pos[i]+NHW+3));
-      if(d<minDist){minDist=d;closest=i;}
-    }
-    if(closest>=0&&minDist<20){
-      saveState();
-      score.measures[hit.mi].notes.splice(closest,1);
-      doRender();
+    // After an erase the mouse must move a little before erasing again
+    if(_rmb.lastX!==null && Math.abs(x-_rmb.lastX)<12) return;
+    const closest=nearestNoteIdx(hit.mi,x,20);
+    if(closest>=0){
+      _rmb.lastX=x;
+      document.getElementById('ctxMenu').classList.remove('open');
+      eraseNoteAt(hit.mi,closest);
     }
   }
 });
 
 function onCC(e){
-  const r=scCanvas.getBoundingClientRect();
-  const x=e.clientX-r.left,y=e.clientY-r.top;
+  const {x,y}=cvPt(e);
   // Text tool: place a text field where clicked
   if(tool.textMode){ addTextAt(x,y); return; }
   const hit=getMeasAt(x,y);
@@ -2780,17 +3068,13 @@ function onCC(e){
 
   // Auto-fill the previous measure when moving to a different measure,
   // if that measure has at least one actual note (not just rests).
-  if(!tool.eraser && !tool.select && !tool.tieMode &&
+  if(!tool.eraser && !tool.select && !tool.tieMode && !(_tupletMode && _tupletMode.mi===prevMeasure) &&
      prevMeasure>=0 && prevMeasure!==hit.mi && prevMeasure<score.measures.length){
     const prevNotes=score.measures[prevMeasure].notes;
     const hasRealNote=prevNotes.some(n=>!DURS[n.duration]?.rest);
-    if(hasRealNote){
-      const prevUsed=usedBeats(prevMeasure);
-      const B=bpm();
-      if(prevUsed<B-0.001){
-        saveState();
-        autoFillRests(prevMeasure);
-      }
+    if(hasRealNote && usedBeats(prevMeasure)<bpm()-0.001){
+      saveState();
+      autoFillRests(prevMeasure);
     }
   }
 
@@ -2826,17 +3110,12 @@ function onCC(e){
     doRender(); return;
   }
 
+  const isPitched=nn=>nn && !DURS[nn.duration]?.rest && !!nn.pitch;
+
   // EDIT PITCH mode: click on a note to set it as the current cursor
   if(tool.editPitch){
-    const pos=noteXs(hit.mi);
-    let closest=-1,minDist=999;
-    for(let i=0;i<pos.length;i++){
-      if(DURS[score.measures[hit.mi].notes[i]?.duration]?.rest) continue;
-      if(!score.measures[hit.mi].notes[i]?.pitch) continue;
-      const d=Math.abs(x-(pos[i]+NHW+3));
-      if(d<minDist){minDist=d;closest=i;}
-    }
-    if(closest>=0 && minDist<24){
+    const closest=nearestNoteIdx(hit.mi,x,24,isPitched);
+    if(closest>=0){
       noteCursor={mi:hit.mi, ni:closest};
       score.selectedMeasure=hit.mi;
     }
@@ -2846,14 +3125,8 @@ function onCC(e){
   // POINTER mode: if accidental is set, apply it to nearest note; else just select
   if(tool.pointer){
     if(tool.acc){
-      // Apply accidental to nearest note in this measure
-      const pos=noteXs(hit.mi);
-      let closest=-1,minDist=999;
-      for(let i=0;i<pos.length;i++){
-        const d=Math.abs(x-(pos[i]+NHW+3));
-        if(d<minDist){minDist=d;closest=i;}
-      }
-      if(closest>=0&&minDist<20&&!DURS[score.measures[hit.mi].notes[closest]?.duration]?.rest){
+      const closest=nearestNoteIdx(hit.mi,x,20);
+      if(closest>=0 && isPitched(score.measures[hit.mi].notes[closest])){
         saveState();
         score.measures[hit.mi].notes[closest].accidental=tool.acc;
         doRender();
@@ -2864,44 +3137,34 @@ function onCC(e){
     return;
   }
 
-  // TIE MODE: click first note → click second note → tie created
+  // TIE MODE: click a note, then the next note of the same pitch → tie.
+  // Clicking an already tied pair removes the tie.
   if(tool.tieMode){
-    const pos=noteXs(hit.mi);
-    let closest=-1, minDist=999;
-    for(let i=0;i<pos.length;i++){
-      // When tiePending is already set, skip the first selected note so we
-      // always pick a DIFFERENT note as the second, even if the first is closer.
-      if(tool.tiePending && hit.mi===tool.tiePending.mi && i===tool.tiePending.ni) continue;
-      const nx=pos[i]+NHW+3;
-      const dist=Math.abs(x-nx);
-      if(dist<minDist){minDist=dist; closest=i;}
-    }
-    if(closest>=0 && minDist<40){
-      const clickedNote={mi:hit.mi, ni:closest, note:score.measures[hit.mi].notes[closest]};
-      if(!DURS[clickedNote.note.duration]?.rest){
-        if(!tool.tiePending){
-          // First note selected — wait for second click
-          tool.tiePending=clickedNote;
-          document.getElementById('solfDisplay').textContent=t('tie_first');
-          doRender(); return;
-        } else {
-          // Second note: apply tie
-          const p=tool.tiePending;
-          const n1=p.note, n2=clickedNote.note;
-          saveState();
-          n1.tieStart=true;
-          n2.tieEnd=true;
-          document.getElementById('solfDisplay').textContent=t('tie_second');
-          setTimeout(()=>document.getElementById('solfDisplay').textContent=t('ready'),1200);
-          tool.tiePending=null;
-          doRender(); return;
-        }
+    const pend=tool.tiePending;
+    const closest=nearestNoteIdx(hit.mi,x,40,(nn,i)=>isPitched(nn) && !(pend && pend.mi===hit.mi && pend.ni===i));
+    if(closest>=0){
+      if(!pend){
+        tool.tiePending={mi:hit.mi, ni:closest};
+        document.getElementById('solfDisplay').textContent=t('tie_first');
+        doRender(); return;
       }
+      let a={mi:pend.mi,ni:pend.ni}, b={mi:hit.mi,ni:closest};
+      if(b.mi<a.mi || (b.mi===a.mi && b.ni<a.ni)){ const tmp=a; a=b; b=tmp; }
+      tool.tiePending=null;
+      const nx=_nextPos(a.mi,a.ni);
+      const n1=score.measures[a.mi]?.notes[a.ni], n2=score.measures[b.mi]?.notes[b.ni];
+      if(!n1 || !n2 || !nx || nx.mi!==b.mi || nx.ni!==b.ni || n1.pitch!==n2.pitch || n1.octave!==n2.octave){
+        flash(t('tie_invalid'),2400); doRender(); return;
+      }
+      saveState();
+      if(n1.tieStart && n2.tieEnd){ n1.tieStart=false; n2.tieEnd=false; flash(t('tie_removed'),1200); }
+      else { n1.tieStart=true; n2.tieEnd=true; flash(t('tie_second'),1200); }
+      doRender(); return;
     }
     // Clicked empty area or rest: reset pending, stay in tie mode
     if(tool.tiePending){
       tool.tiePending=null;
-      document.getElementById('solfDisplay').textContent='Legatura: clicca la prima nota';
+      document.getElementById('solfDisplay').textContent=t('tie_start');
     }
     doRender(); return;
   }
@@ -2909,37 +3172,19 @@ function onCC(e){
   if(tool.eraser){
     const notes=score.measures[hit.mi].notes;
     if(notes.length>0){
-      // Find note whose head is nearest to click X
-      const pos=noteXs(hit.mi);
-      let closest=-1, minDist=999;
-      for(let i=0;i<pos.length;i++){
-        const headX=pos[i]+NHW+3;
-        const dist=Math.abs(x-headX);
-        if(dist<minDist){minDist=dist;closest=i;}
-      }
-      // Accept if within 28px of a note head, otherwise remove last note
-      const target = (closest>=0 && minDist<28) ? closest : notes.length-1;
-      saveState();
-      notes.splice(target,1);
-      doRender();
+      // Nearest figure within 28px of the click, otherwise the last one
+      const closest=nearestNoteIdx(hit.mi,x,28);
+      eraseNoteAt(hit.mi, closest>=0 ? closest : notes.length-1);
     }
     return;
   }
+
   // In tuplet mode: the duration comes from the tuplet definition,
   // but whether it's a rest or note follows the user's current tool selection.
-  // A rest duration key maps to the equivalent note duration for tuplet beat calc.
-  const restDurMap={
-    'rest-whole':'whole','rest-half':'half','rest-quarter':'quarter',
-    'rest-eighth':'eighth','rest-sixteenth':'sixteenth',
-    'rest-thirtysecond':'thirtysecond','rest-sixtyfourth':'sixtyfourth'
-  };
   let durKey, isRestInsert;
   if(_tupletMode){
-    // User can insert rest or note — detect from current tool selection
     isRestInsert = !!(DURS[tool.dur]?.rest);
-    // Beat value always from tuplet definition (fixed duration)
     durKey = isRestInsert ? ('rest-'+_tupletMode.dur) : _tupletMode.dur;
-    // If the rest-variant doesn't exist, fall back to note duration
     if(!DURS[durKey]) durKey = _tupletMode.dur;
   } else {
     durKey = tool.dur;
@@ -2950,251 +3195,190 @@ function onCC(e){
   const used=usedBeats(hit.mi);
   const nb=_tupletMode ? _tupletMode.beatValue : (tool.dots===2?d.beats*1.75:tool.dot?d.beats*1.5:d.beats);
 
+  const pickPitch=()=>{
+    if(tool.arrowPitch) return {pitch:tool.arrowPitch, octave:tool.arrowOct};
+    return yStep(y,hit.tl);
+  };
+
   // ── REPLACEMENT MODE ──────────────────────────────────────────────────────
-  // If the click lands near an existing note/rest, replace it if budget allows.
+  // A click on an existing figure replaces it (the nearest one, within reach).
   if(!_tupletMode){
-    const existingPosR = noteXs(hit.mi);
-    const notesArr = score.measures[hit.mi].notes;
-    // Widen hit area and also check Y proximity for rests
-    for(let ri=0; ri<existingPosR.length; ri++){
-      const headX = existingPosR[ri] + NHW + 3;
-      if(Math.abs(x - headX) <= NHW + 14){        // wider hit area
-        const target = notesArr[ri];
-        const targetBeats = noteBeats(target);
-        // Budget: remove target, add new note
-        const usedWithout = used - targetBeats;
-        if(usedWithout + nb > B + 0.001){
-          document.getElementById('solfDisplay').textContent=t('too_large_replace');
-          setTimeout(()=>document.getElementById('solfDisplay').textContent='— Pronto —',1600);
-          doRender(); return;
-        }
-        // Determine pitch for replacement
-        let rPitch='DO', rOct=4;
-        if(!isRestInsert){
-          if(tool.arrowPitch){rPitch=tool.arrowPitch; rOct=tool.arrowOct;}
-          else{const s=yStep(y,hit.tl); rPitch=s.pitch; rOct=s.octave;}
-        }
+    const notesArr=score.measures[hit.mi].notes;
+    const ri=nearestNoteIdx(hit.mi,x,NHW+14);
+    if(ri>=0){
+      const target=notesArr[ri];
+      const rp=isRestInsert?{pitch:null,octave:null}:pickPitch();
 
-        // ── TUPLET: if target belongs to an irregular group, keep the same
-        //    group membership, same beat value, same duration type.
-        //    Only the note↔rest conversion is allowed; the bracket is preserved.
-        if(target.tuplet){
-          // Convert duration: e.g. 'eighth' ↔ 'rest-eighth'
-          const baseDur = target.tuplet.dur || target.duration.replace('rest-','');
-          const replDur  = isRestInsert ? ('rest-'+baseDur) : baseDur;
-          const replNote={
-            duration: DURS[replDur] ? replDur : (isRestInsert ? ('rest-'+baseDur) : baseDur),
-            dot:false, dotted:false, dots:0,
-            pitch: isRestInsert ? null : rPitch,
-            octave: isRestInsert ? null : rOct,
-            accidental: isRestInsert ? '' : tool.acc,
-            beamGroupId: isRestInsert ? null : target.beamGroupId,
-            tuplet: {...target.tuplet}  // inherit the whole tuplet descriptor
-          };
-          saveState();
-          notesArr[ri] = replNote;
-          noteCursor={mi:hit.mi, ni:ri};
-          doRender(); return;
-        }
-
+      // TUPLET member: keep group, value and bracket; only note↔rest / pitch change
+      if(target.tuplet){
+        const baseDur=target.duration.replace('rest-','');
+        const replDur=isRestInsert?('rest-'+baseDur):baseDur;
         const replNote={
-          duration: durKey,
-          dot:tool.dots>0, dotted:tool.dots>0, dots:tool.dots,
-          pitch:isRestInsert?null:rPitch, octave:isRestInsert?null:rOct,
-          accidental:isRestInsert?'':tool.acc, beamGroupId:null, tuplet:null
+          duration: DURS[replDur]?replDur:baseDur,
+          dot:false, dotted:false, dots:0,
+          pitch:rp.pitch, octave:rp.octave,
+          accidental:isRestInsert?'':tool.acc,
+          beamGroupId:(!isRestInsert && (DURS[baseDur]?.beams||0)>0)?target.tuplet.groupId:null,
+          tuplet:{...target.tuplet}
         };
-        // Inherit beam group from target if same duration and flagged
-        if(!isRestInsert && (DURS[durKey]?.beams||0)>0 && target.beamGroupId){
-          replNote.beamGroupId=target.beamGroupId;
-        }
         saveState();
-        // If the replaced note was part of a beam group, split it:
-        // - Notes BEFORE ri with the old groupId form a new group (or go solo)
-        // - Notes AFTER ri with the old groupId form another new group (or go solo)
-        // The new note gets its own beam logic below.
-        if(target.beamGroupId){
-          const oldGid = target.beamGroupId;
-          const beforeGroup = [];
-          const afterGroup  = [];
-          notesArr.forEach((n, i) => {
-            if(n.beamGroupId !== oldGid) return;
-            if(i < ri)       beforeGroup.push(n);
-            else if(i > ri)  afterGroup.push(n);
-          });
-          // Clear all old-group memberships
-          notesArr.forEach(n => { if(n.beamGroupId === oldGid) n.beamGroupId = null; });
-          // Re-assign: groups of ≥2 get a fresh shared id; singletons stay null
-          if(beforeGroup.length >= 2){
-            const gBefore = Date.now();
-            beforeGroup.forEach(n => n.beamGroupId = gBefore);
-          }
-          if(afterGroup.length >= 2){
-            const gAfter = Date.now() + 1;
-            afterGroup.forEach(n => n.beamGroupId = gAfter);
-          }
-        }
-        notesArr[ri] = replNote;
-        // Auto-beam the new note with adjacent notes of the same duration
-        if(!isRestInsert && (DURS[durKey]?.beams||0)>0){
-          const prev2 = ri>0 ? notesArr[ri-1] : null;
-          const next2 = ri<notesArr.length-1 ? notesArr[ri+1] : null;
-          const joinPrev = prev2 && !DURS[prev2.duration]?.rest && prev2.duration===durKey;
-          const joinNext = next2 && !DURS[next2.duration]?.rest && next2.duration===durKey;
-          if(joinPrev || joinNext){
-            const gid2 = (joinPrev && prev2.beamGroupId) || (joinNext && next2.beamGroupId) || (Date.now()+2);
-            replNote.beamGroupId = gid2;
-            if(joinPrev && !prev2.beamGroupId) prev2.beamGroupId = gid2;
-            if(joinNext && !next2.beamGroupId) next2.beamGroupId = gid2;
-          }
-        }
+        notesArr[ri]=replNote;
         noteCursor={mi:hit.mi, ni:ri};
         doRender(); return;
       }
+
+      if(used-noteBeats(target)+nb > B+0.001){
+        flash(t('too_large_replace'),1600);
+        doRender(); return;
+      }
+      const replNote={
+        duration: durKey,
+        dot:tool.dots>0, dotted:tool.dots>0, dots:tool.dots,
+        pitch:rp.pitch, octave:rp.octave,
+        accidental:isRestInsert?'':tool.acc, beamGroupId:null, tuplet:null
+      };
+      saveState();
+      notesArr[ri]=replNote;
+      rebeamMeasure(hit.mi);
+      noteCursor={mi:hit.mi, ni:ri};
+      doRender(); return;
     }
   }
 
   // Battuta piena: block insertion and warn
   if(used>=B-0.001){
-    document.getElementById('solfDisplay').textContent=t('full_measure');
-    setTimeout(()=>document.getElementById('solfDisplay').textContent='— Pronto —',1400);
+    flash(t('full_measure'),1400);
     doRender(); return;
   }
   // Figure troppo grande per lo spazio rimanente
   if(used+nb>B+0.001){
-    document.getElementById('solfDisplay').textContent=t('too_large');
-    setTimeout(()=>document.getElementById('solfDisplay').textContent='— Pronto —',1600);
+    flash(t('too_large'),1600);
     doRender(); return;
   }
 
-  let pitch='DO',oct=4;
-  if(!d.rest && !isRestInsert){
-    if(tool.arrowPitch){pitch=tool.arrowPitch;oct=tool.arrowOct;}
-    else{const s=yStep(y,hit.tl);pitch=s.pitch;oct=s.octave;}
-  }
-
-  // TUPLET MODE: always use tuplet duration, but respect rest/note choice
   const tm=_tupletMode;
   // Block: tuplet must stay in the same measure
   if(tm && tm.mi>=0 && tm.mi!==hit.mi){
-    document.getElementById('solfDisplay').textContent='⚠ Completa il gruppo nella battuta corrente!';
+    flash(t('tuplet_other_measure'),2000);
     doRender(); return;
   }
+  // The whole irregular group must fit in the measure when it starts
+  if(tm && tm.collected.length===0 && used+tm.spaceBeats>B+0.001){
+    flash(t('tuplet_no_room'),2200);
+    doRender(); return;
+  }
+
+  const pp=isRestInsert?{pitch:null,octave:null}:pickPitch();
   const insertDur = tm ? (isRestInsert ? ('rest-'+tm.dur) : tm.dur) : tool.dur;
   const finalDur  = DURS[insertDur] ? insertDur : (tm ? tm.dur : tool.dur);
   const isRest    = !!(DURS[finalDur]?.rest);
   const newNote={
     duration: finalDur,
     dot:(!tm)&&tool.dots>0, dotted:(!tm)&&tool.dots>0, dots:(!tm)?tool.dots:0,
-    pitch:isRest?null:pitch, octave:isRest?null:oct,
+    pitch:isRest?null:pp.pitch, octave:isRest?null:pp.octave,
     accidental:isRest?'':tool.acc, beamGroupId:null,
     tuplet: tm ? {n:tm.n, spaceBeats:tm.spaceBeats, beatValue:tm.beatValue, groupId:tm.groupId} : null
   };
   // TUPLET BEAM: only beam non-rest tuplet notes together
-  if(tm && !isRest && DURS[finalDur]?.beams>0){
-    newNote.beamGroupId=tm.groupId;
-  }
+  if(tm && !isRest && (DURS[finalDur]?.beams||0)>0) newNote.beamGroupId=tm.groupId;
 
   saveState();
 
-  // Determine insertion index: find the first note whose head X is to the right
-  // of the click, and insert before it. If click is past all notes → append.
-  const existingPos = noteXs(hit.mi);
-  let insertIdx = score.measures[hit.mi].notes.length; // default: append
-  for(let i=0; i<existingPos.length; i++){
-    const headX = existingPos[i] + NHW + 3;
-    if(x < headX){ insertIdx = i; break; }
-  }
-
-  // AUTO-BEAM: join with the predecessor at insertIdx-1 if same duration and flagged.
-  // Also check the successor at insertIdx to extend existing groups.
-  if(!tm && !isRest && (DURS[finalDur]?.beams||0)>0){
-    const notes=score.measures[hit.mi].notes;
-    const prev=insertIdx>0 ? notes[insertIdx-1] : null;
-    const next=insertIdx<notes.length ? notes[insertIdx] : null;
-
-    const canJoinPrev = prev && !DURS[prev.duration]?.rest && prev.duration===finalDur;
-    const canJoinNext = next && !DURS[next.duration]?.rest && next.duration===finalDur;
-
-    if(canJoinPrev || canJoinNext){
-      // Determine the group ID to use: prefer existing group from neighbor
-      const gidPrev = canJoinPrev ? prev.beamGroupId : null;
-      const gidNext = canJoinNext ? next.beamGroupId : null;
-      const existingGid = gidPrev || gidNext;
-
-      if(existingGid){
-        // Count current group size
-        const grpSize=notes.filter(n=>n.beamGroupId===existingGid).length;
-        if(grpSize<4){
-          newNote.beamGroupId=existingGid;
-          // If prev had no groupId yet, assign it now
-          if(canJoinPrev && !prev.beamGroupId) prev.beamGroupId=existingGid;
-          if(canJoinNext && !next.beamGroupId) next.beamGroupId=existingGid;
-        }
-      } else {
-        // Neither neighbor has a group yet — create one
-        const newGid=Date.now();
-        newNote.beamGroupId=newGid;
-        if(canJoinPrev) prev.beamGroupId=newGid;
-        if(canJoinNext) next.beamGroupId=newGid;
-      }
+  // Insertion index: before the first figure whose head is right of the click
+  const notes=score.measures[hit.mi].notes;
+  let insertIdx=notes.length;
+  if(tm && tm.collected.length>0){
+    // the figures of an irregular group are always kept together
+    notes.forEach((n,i)=>{ if(n.tuplet && n.tuplet.groupId===tm.groupId) insertIdx=i+1; });
+  } else {
+    const existingPos=noteXs(hit.mi);
+    for(let i=0;i<existingPos.length;i++){
+      if(x < existingPos[i]+NHW+3){ insertIdx=i; break; }
+    }
+    // never split an irregular group: move after it
+    if(insertIdx>0 && insertIdx<notes.length && notes[insertIdx-1].tuplet && notes[insertIdx].tuplet &&
+       notes[insertIdx-1].tuplet.groupId===notes[insertIdx].tuplet.groupId){
+      const gid=notes[insertIdx].tuplet.groupId;
+      while(insertIdx<notes.length && notes[insertIdx].tuplet && notes[insertIdx].tuplet.groupId===gid) insertIdx++;
     }
   }
 
-  score.measures[hit.mi].notes.splice(insertIdx, 0, newNote);
+  notes.splice(insertIdx, 0, newNote);
+  if(!tm) rebeamMeasure(hit.mi);
   noteCursor={mi:hit.mi, ni:insertIdx};
 
   // Tuplet: count collected notes; deactivate when group is complete
-  if(_tupletMode){
-    if(_tupletMode.mi===-1) _tupletMode.mi=hit.mi; // lock to first measure
-    _tupletMode.collected.push(newNote);
-    const inserted=_tupletMode.collected.length;
-    const rem=_tupletMode.n - inserted;
-    const dur=_tupletMode.dur;
-    const durLabel={'whole':'4/4','half':'2/4','quarter':'1/4','eighth':'1/8','sixteenth':'1/16','thirtysecond':'1/32','sixtyfourth':'1/64'}[dur]||dur;
-    const spLabel={4:'4/4',2:'2/4',1:'1/4',0.5:'1/8',0.25:'1/16'}[_tupletMode.spaceBeats]||_tupletMode.spaceBeats;
-    if(rem<=0){
-      document.getElementById('solfDisplay').textContent=`Gruppo completato (${inserted}/${_tupletMode.n})`;
+  if(tm){
+    if(tm.mi===-1) tm.mi=hit.mi; // lock to first measure
+    tm.collected.push(newNote);
+    if(tm.collected.length>=tm.n){
       deactivateTupletMode();
+      flash(`Gruppo completato (${tm.n}/${tm.n})`,1500);
     } else {
-      document.getElementById('solfDisplay').textContent=
-        `Gruppo: ${_tupletMode.n} da ${durLabel} in ${spLabel} — ${inserted}/${_tupletMode.n} inserite`;
+      document.getElementById('solfDisplay').textContent=tupletStatusText();
     }
   }
 
   doRender();
 }
 
-// Fill remaining space in measure with the smallest fitting rests
+// Fill the rest of a measure with rests written according to the metre:
+// each rest starts and ends inside the beat structure (never hides a beat),
+// e.g. 4/4 after a quarter → 𝄽 + half rest on beat 3; 3/4 → two quarter rests;
+// 6/8 after an eighth → quarter rest + dotted quarter rest.
+function _restPlan(start,len){
+  const [num,den]=(score.timeSig||'4/4').split('/').map(x=>parseInt(x)||4);
+  const EPS=1e-6;
+  const compound=(den===8 && num%3===0);
+  const g=compound?1.5:4/den;               // beat (group) length in quarter beats
+  const base=[['rest-whole',4],['rest-half',2],['rest-quarter',1],['rest-eighth',0.5],
+              ['rest-sixteenth',0.25],['rest-thirtysecond',0.125],['rest-sixtyfourth',0.0625]];
+  const mod=(a,b)=>{ let m=a-b*Math.floor(a/b+EPS); if(Math.abs(m)<EPS||Math.abs(m-b)<EPS) m=0; return m; };
+  const out=[];
+  // largest binary rests aligned to their own value
+  const binFill=(q,l)=>{
+    let guard=0;
+    while(l>EPS && guard++<64){
+      const pick=base.find(([,v])=>v<=l+EPS && mod(q,v)===0) || base.find(([,v])=>v<=l+EPS);
+      if(!pick) break;
+      out.push({dur:pick[0],dots:0}); q+=pick[1]; l-=pick[1];
+    }
+    return q;
+  };
+  let q=start; const end=start+len; let guard=0;
+  while(end-q>EPS && guard++<64){
+    const inBeat=mod(q,g);
+    if(inBeat!==0){
+      // inside a beat: complete the beat first
+      const l=Math.min(g-inBeat,end-q);
+      if(compound && mod(q,0.5)===0 && Math.abs(l-1)<EPS){ out.push({dur:'rest-quarter',dots:0}); q+=1; continue; }
+      if(compound && mod(q,0.5)!==0){ const l1=Math.min(0.5-mod(q,0.5),l); q=binFill(q,l1); continue; }
+      q=binFill(q,l); continue;
+    }
+    const k=Math.floor((end-q)/g+EPS);     // whole beats still free
+    if(k===0){ q=binFill(q,end-q); continue; }
+    const gi=Math.round(q/g);
+    if(compound){
+      // dotted half over two beats only at the start of a half measure (6/8, 12/8)
+      if(k>=2 && gi%2===0 && (num/3)%2===0){ out.push({dur:'rest-half',dots:1}); q+=2*g; }
+      else { out.push({dur:'rest-quarter',dots:1}); q+=g; }
+      continue;
+    }
+    let n=1;
+    if(num===4 && gi===0 && k>=4) n=4;                       // whole measure (4/4, 4/2)
+    else if(num===4 && gi%2===0 && k>=2) n=2;                // half measure on beat 1 or 3
+    else if(num===2 && gi===0 && k>=2) n=2;                  // whole 2/4 or 2/2 measure
+    q=binFill(q,n*g);
+  }
+  return out;
+}
 function autoFillRests(mi){
   const B=bpm();
-  let remaining=B-usedBeats(mi);
-  if(remaining<=0.001) return;
-  // Greedy: pick LARGEST rest that fits each time → minimum number of rests
-  const restDursDesc=[
-    {dur:'rest-whole',beats:4},{dur:'rest-half',beats:2},
-    {dur:'rest-quarter',beats:1},{dur:'rest-eighth',beats:0.5},
-    {dur:'rest-sixteenth',beats:0.25},{dur:'rest-thirtysecond',beats:0.125},
-    {dur:'rest-sixtyfourth',beats:0.0625}
-  ];
-  const chosen=[];
-  let safety=64;
-  while(remaining>0.001 && safety-->0){
-    let added=false;
-    for(const {dur,beats} of restDursDesc){
-      if(beats<=remaining+0.001){
-        chosen.push({dur,beats});
-        remaining-=beats;
-        added=true;
-        break;
-      }
-    }
-    if(!added) break;
-  }
-  // Insert ordered SMALLEST first, then larger
-  chosen.sort((a,b)=>a.beats-b.beats);
-  for(const {dur} of chosen){
+  const used=usedBeats(mi);
+  if(B-used<=0.001) return;
+  for(const r of _restPlan(used,B-used)){
     score.measures[mi].notes.push({
-      duration:dur,dot:false,dotted:false,dots:0,
+      duration:r.dur,dot:r.dots>0,dotted:r.dots>0,dots:r.dots,
       pitch:null,octave:null,accidental:'',beamGroupId:null
     });
   }
@@ -3202,8 +3386,7 @@ function autoFillRests(mi){
 
 function onRC(e){
   e.preventDefault();
-  const r=scCanvas.getBoundingClientRect();
-  const x=e.clientX-r.left,y=e.clientY-r.top;
+  const {x,y}=cvPt(e);
   const hit=getMeasAt(x,y); if(!hit) return;
   ctxMI=hit.mi; score.selectedMeasure=hit.mi; doRender();
   const m=document.getElementById('ctxMenu');
@@ -3217,9 +3400,15 @@ function ctxAct(a){
     case 'insertBefore': saveState();score.measures.splice(mi,0,{notes:[]}); break;
     case 'insertAfter':  saveState();score.measures.splice(mi+1,0,{notes:[]}); break;
     case 'copy': clipboard=JSON.parse(JSON.stringify(score.measures[mi]));
+      clipboardRange=[clipboard]; // same clipboard as the toolbar / Ctrl+V
       document.getElementById('clipNote').textContent=`(batt.${mi+1})`; return;
-    case 'paste': if(!clipboard) return;
-      saveState();score.measures.splice(mi+1,0,JSON.parse(JSON.stringify(clipboard))); break;
+    case 'paste': {
+      const data=clipboardRange||(clipboard?[clipboard]:null);
+      if(!data) return;
+      saveState();
+      score.measures.splice(mi+1,0,...data.map(m=>JSON.parse(JSON.stringify(m))));
+      break;
+    }
     case 'clear': saveState();score.measures[mi].notes=[]; break;
     case 'delete': if(score.measures.length<=1) return;
       saveState();score.measures.splice(mi,1); break;
@@ -3231,7 +3420,16 @@ function ctxAct(a){
 // KEYBOARD
 // =====================================================================
 document.addEventListener('keydown',e=>{
+  // Ctrl+S / Cmd+S saves the score from anywhere (instead of the browser's "save page")
+  if((e.ctrlKey||e.metaKey) && !e.shiftKey && !e.altKey && (e.key==='s'||e.key==='S')){ e.preventDefault(); saveScore(); return; }
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA') return;
+  // While a dialog is open the score does not react to the keyboard
+  const modalOpen=document.getElementById('modalOvl').classList.contains('open');
+  const tupOpen=document.getElementById('tupletOvl').classList.contains('open');
+  if(modalOpen||tupOpen){
+    if(e.key==='Escape'){ e.preventDefault(); if(modalOpen) closeModal(); else closeTupletDialog(); }
+    return;
+  }
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
     e.preventDefault();
     // Build flat list of all notes across all measures
@@ -3281,7 +3479,11 @@ document.addEventListener('keydown',e=>{
           let idx=PITCHES.indexOf(n.pitch), oct=n.octave||4;
           if(e.key==='ArrowUp'){idx++;if(idx>=PITCHES.length){idx=0;oct++;}}
           else{idx--;if(idx<0){idx=PITCHES.length-1;oct--;}}
-          n.pitch=PITCHES[idx]; n.octave=oct;
+          // Tied notes are one sound: they move together (the tie is kept)
+          for(const p of tieChain(noteCursor.mi,noteCursor.ni)){
+            const tn=score.measures[p.mi].notes[p.ni];
+            tn.pitch=PITCHES[idx]; tn.octave=oct;
+          }
           doRender(); return;
         }
         if(!tool.editPitch) return; // on rest, do nothing unless editPitch
@@ -3313,9 +3515,13 @@ document.addEventListener('keydown',e=>{
     case 'c':case 'C':if(e.ctrlKey||e.metaKey){e.preventDefault();copyMeasure();}break;
     case 'x':case 'X':if(e.ctrlKey||e.metaKey){e.preventDefault();cutMeasure();}break;
     case 'v':case 'V':if(e.ctrlKey||e.metaKey){e.preventDefault();pasteMeasure();}break;
+    case 's':case 'S':
+      if(e.ctrlKey||e.metaKey){ e.preventDefault(); saveScore(); }
+      else togSelect();
+      break;
     case 'Delete':
       e.preventDefault();
-      if(tool.select && score.selMeasures.length>0){
+      if((tool.select||tool.pointer) && score.selMeasures.length>0){
         showConfirm(
           'Cancella battute selezionate',
           `Vuoi cancellare <b>tutto il contenuto</b> delle ${score.selMeasures.length} battute selezionate, oppure rimuovere le battute stesse?<br><br>
@@ -3330,6 +3536,7 @@ document.addEventListener('keydown',e=>{
           saveState();
           score.measures.splice(score.selectedMeasure,1);
           score.selectedMeasure=Math.min(score.selectedMeasure, score.measures.length-1);
+          noteCursor=null;
           resizeCv(); doRender(); updSt();
         } else {
           // Only one measure left: just clear its content
@@ -3340,16 +3547,23 @@ document.addEventListener('keydown',e=>{
       }
       break;
     case 'Backspace':
+      e.preventDefault();
       if(score.selectedMeasure>=0){
         const m=score.measures[score.selectedMeasure];
-        if(m&&m.notes.length>0){saveState();m.notes.pop();doRender();}
+        if(m&&m.notes.length>0) eraseNoteAt(score.selectedMeasure, m.notes.length-1);
       }
       break;
     case ' ':e.preventDefault();if(pb.playing) stopSolf();else playSolf();break;
-    case 'Escape':stopSolf();break;
+    case 'Escape':
+      // Close any open dialog/menu first; otherwise stop playback
+      if(document.getElementById('modalOvl').classList.contains('open')){ closeModal(); break; }
+      if(document.getElementById('tupletOvl').classList.contains('open')){ closeTupletDialog(); break; }
+      if(document.getElementById('ctxMenu').classList.contains('open')){ document.getElementById('ctxMenu').classList.remove('open'); break; }
+      if(tool.tiePending){ tool.tiePending=null; document.getElementById('solfDisplay').textContent=t('tie_start'); doRender(); break; }
+      stopSolf();
+      break;
     case 'm':case 'M':setMode(tool.mode==='note'?'ta':'note');break;
     case 'p':case 'P':togPointer();break;
-    case 's':case 'S':if(!e.ctrlKey&&!e.metaKey)togSelect();break;
     case 'h':case 'H':togEditPitch();break;
   }
 });
@@ -3357,7 +3571,12 @@ document.addEventListener('keydown',e=>{
 // =====================================================================
 // AUDIO
 // =====================================================================
-function getActx(){if(!pb.actx) pb.actx=new(window.AudioContext||window.webkitAudioContext)();return pb.actx;}
+function getActx(){
+  if(!pb.actx) pb.actx=new(window.AudioContext||window.webkitAudioContext)();
+  // Browsers may suspend the audio context (autoplay policy, tab in background)
+  if(pb.actx.state==='suspended'){ try{ pb.actx.resume(); }catch(e){} }
+  return pb.actx;
+}
 let _sharedNoiseBuf=null;
 function getNoiseBuffer(){
   const actx=getActx();
@@ -3372,13 +3591,13 @@ function getNoiseBuffer(){
 
 // Play a sustained tone. For long notes (>=2 beats): perfectly smooth/continuous.
 // For quarter/shorter: subtle accent envelope.
-function playToneAccented(note,beats,totalMs){
+function playToneAccented(note,beats,totalMs,midiOverride,startT){
   if(!note.pitch) return;
   try{
     const actx=getActx();
-    const midi=(MIDI_B[note.pitch]||60)+(note.octave-4)*12+(note.accidental==='sharp'?1:note.accidental==='flat'?-1:0)+keyMidiAdjust(note);
+    const midi=(midiOverride!=null)?midiOverride:(MIDI_B[note.pitch]||60)+(note.octave-4)*12+(note.accidental==='sharp'?1:note.accidental==='flat'?-1:0)+keyMidiAdjust(note);
     const freq=midiFreq(midi);
-    const t=actx.currentTime;
+    const t=(startT!=null)?startT:actx.currentTime;
     const dur=totalMs/1000*0.97;
     const osc=actx.createOscillator();
     const gain=actx.createGain();
@@ -3414,53 +3633,38 @@ function metroClick(strong){
   } catch(e){}
 }
 
-// Build the array of syllables for a note item
-// SOL 4 beats → ['sol','o','o','ol']
-// DO  4 beats → ['do','o','o','o']
-// TA  4 beats → ['ta','a','a','a']
+// Syllables spoken for a sequencer item and their start times (in quarter
+// beats from the start of the item). They are exactly the syllables written
+// under the notes: one per pulse unit of the time signature (1/4, 1/8 or 1/2),
+// the dot(s) counting as separate chunks, and tied notes continuing the same
+// sound (SO - O ... OL). Irregular groups are scaled to their real duration.
+function voicePlan(item){
+  const syls=[], offs=[];
+  let base=0;
+  const chain=item.chain||[item.note];
+  for(const n of chain){
+    const d=DURS[n.duration]; if(!d) continue;
+    const lbl=d.rest ? pauseLblFromNote(n) : (tool.mode==='ta' ? taLblFromNote(n) : noteLblFromNote(n));
+    const parts=lbl.split(' - ').map(x=>x.trim().toLowerCase());
+    const chunks=_durationChunks(n);
+    const nominal=chunks.reduce((a,b)=>a+b,0);
+    const k=nominal>0 ? noteBeats(n)/nominal : 1;
+    let off=0, pi=0;
+    for(const c of chunks){
+      const cnt=_sylCount(c);
+      for(let i=0;i<cnt;i++){
+        if(pi<parts.length){ syls.push(parts[pi]); offs.push(base+(off+c*i/cnt)*k); }
+        pi++;
+      }
+      off+=c;
+    }
+    base+=noteBeats(n);
+  }
+  if(!syls.length){ syls.push(item.dur&&item.dur.rest?'un':'a'); offs.push(0); }
+  return {syls,offs};
+}
 function buildSyllables(note,dur){
-  const beats=dur.beats*(note.dot||note.dotted?1.5:1);
-  const n=Math.max(1,Math.round(beats));
-  if(dur.rest){
-    if(beats<1) return ['un'];
-    const w=['uno','due','tre','quattro'];
-    return w.slice(0,n);
-  }
-  if(tool.mode==='ta'){
-    // TA + accentuate continuation vowel
-    if(n===1) return ['ta'];
-    const syls=['ta'];
-    for(let i=1;i<n;i++) syls.push('a');
-    return syls;
-  }
-  const pitch=note.pitch; // uppercase e.g. 'SOL','DO','RE'
-  if(n===1) return [pitch.toLowerCase()];
-
-  // Special rule for SOL: SO-O-O-OL for normal notes
-  // For tieEnd SOL (continuation), starts with O, ends with OL
-  if(pitch==='SOL'){
-    if(note.tieEnd){
-      // tieEnd: O...OL
-      if(n===1) return ['ol'];
-      const syls=[]; for(let i=0;i<n-1;i++) syls.push('o'); syls.push('ol');
-      return syls;
-    }
-    if(note.tieStart && !note.tieEnd){
-      // tieStart: SO only (no OL, continuation picks up)
-      return ['so'];
-    }
-    if(n===1) return ['sol'];
-    if(n===2) return ['so','ol'];
-    const syls=['so'];
-    for(let i=1;i<n-1;i++) syls.push('o');
-    syls.push('ol');
-    return syls;
-  }
-  // All other notes: full pitch first, then last vowel repeated
-  const vowel=pitch[pitch.length-1].toLowerCase();
-  const syls=[pitch.toLowerCase()];
-  for(let i=1;i<n;i++) syls.push(vowel);
-  return syls;
+  return voicePlan({note,dur,chain:[note]}).syls;
 }
 
 // Build spoken string (kept for display/label)
@@ -3496,7 +3700,7 @@ function getVowelFor(syl){
   return 'a';
 }
 
-function synthesizeVoice(t0, totalSec, beatSec, numBeats, syls){
+function synthesizeVoice(t0, totalSec, beatSec, numBeats, syls, offs){
   try{
     const actx=getActx();
     const voiceVol=parseFloat(document.getElementById('voiceVol')?.value||0.8);
@@ -3523,21 +3727,22 @@ function synthesizeVoice(t0, totalSec, beatSec, numBeats, syls){
     filters[2].frequency.setValueAtTime(f3_0,t0);
 
     for(let b=0;b<numBeats;b++){
-      const bt=t0+b*beatSec;
+      const bt=t0+(offs?offs[b]:b*beatSec);
+      const seg=(offs&&b+1<offs.length)?(offs[b+1]-offs[b]):beatSec; // spacing to the next syllable (last one: as before)
       const syl=syls[b]||syls[syls.length-1];
       const vowel=getVowelFor(syl);
       const [fq1,fq2,fq3]=VOWEL_FORMANTS[vowel]||[800,1200,2500];
-      const tr=Math.min(0.035,beatSec*0.10);
+      const tr=Math.min(0.035,seg*0.10);
       filters[0].frequency.setTargetAtTime(fq1,bt,tr);
       filters[1].frequency.setTargetAtTime(fq2,bt,tr);
       filters[2].frequency.setTargetAtTime(fq3,bt,tr);
 
       osc1.frequency.setValueAtTime(155,bt);
       osc1.frequency.linearRampToValueAtTime(169,bt+0.016);
-      osc1.frequency.linearRampToValueAtTime(152,bt+beatSec*0.48);
+      osc1.frequency.linearRampToValueAtTime(152,bt+seg*0.48);
       osc2.frequency.setValueAtTime(157.5,bt);
       osc2.frequency.linearRampToValueAtTime(171,bt+0.016);
-      osc2.frequency.linearRampToValueAtTime(154,bt+beatSec*0.48);
+      osc2.frequency.linearRampToValueAtTime(154,bt+seg*0.48);
 
       if(b>0){
         masterGain.gain.setValueAtTime(voiceVol*0.65,bt-0.006);
@@ -3555,7 +3760,7 @@ function synthesizeVoice(t0, totalSec, beatSec, numBeats, syls){
 
 // Vocal counting for rests: "uno", "due", "tre", "quattro"
 // Lower pitch, staccato burst per syllable
-function synthesizeRestVoice(t0, totalSec, beatSec, numBeats, syls){
+function synthesizeRestVoice(t0, totalSec, beatSec, numBeats, syls, offs){
   try{
     const actx=getActx();
     const voiceVol=parseFloat(document.getElementById('voiceVol')?.value||0.8);
@@ -3575,7 +3780,8 @@ function synthesizeRestVoice(t0, totalSec, beatSec, numBeats, syls){
     const sylVowels={'un':'u','uno':'u','due':'u','tre':'e','quattro':'a'};
 
     for(let b=0;b<numBeats;b++){
-      const bt=t0+b*beatSec;
+      const bt=t0+(offs?offs[b]:b*beatSec);
+      const seg=(offs&&b+1<offs.length)?(offs[b+1]-offs[b]):beatSec; // spacing to the next syllable (last one: as before)
       const syl=syls[b]||syls[syls.length-1];
       const vowel=sylVowels[syl]||getVowelFor(syl);
       const [fq1,fq2]=VOWEL_FORMANTS[vowel]||[300,800];
@@ -3584,11 +3790,11 @@ function synthesizeRestVoice(t0, totalSec, beatSec, numBeats, syls){
 
       masterGain.gain.setValueAtTime(0.0001,bt);
       masterGain.gain.linearRampToValueAtTime(voiceVol*0.75,bt+0.025);
-      masterGain.gain.linearRampToValueAtTime(0.0001,bt+Math.min(beatSec*0.88,0.55));
+      masterGain.gain.linearRampToValueAtTime(0.0001,bt+Math.min(seg*0.88,0.55));
 
       osc.frequency.setValueAtTime(120,bt);
       osc.frequency.linearRampToValueAtTime(130,bt+0.015);
-      osc.frequency.linearRampToValueAtTime(118,bt+beatSec*0.4);
+      osc.frequency.linearRampToValueAtTime(118,bt+seg*0.4);
     }
 
     const endT=t0+totalSec*0.97;
@@ -3609,30 +3815,31 @@ function synthesizeRestVoice(t0, totalSec, beatSec, numBeats, syls){
 // =====================================================================
 let _textIdCounter=0;
 function togTextTool(){
-  tool.textMode=!tool.textMode;
-  // Deactivate other tools
-  if(tool.textMode){
-    tool.eraser=false; tool.pointer=false; tool.select=false;
-    document.getElementById('eraserBtn').classList.remove('active');
-    document.getElementById('pointerBtn').classList.remove('active');
-    document.getElementById('selectBtn').classList.remove('active');
+  const on=!tool.textMode;
+  _exitTools(on?'text':null);
+  tool.textMode=on;
+  if(on){
     document.getElementById('scorePaper').style.cursor='text';
     document.getElementById('ghostCanvas').style.cursor='text';
-  } else {
-    document.getElementById('scorePaper').style.cursor='crosshair';
-    document.getElementById('ghostCanvas').style.cursor='';
   }
   document.getElementById('textToolBtn').classList.toggle('active',tool.textMode);
   renderTextLayer(); // update pointer-events on all text fields immediately
 }
 
+// Unique id (texts loaded from a file keep their ids, so never reuse one)
+function _newTextId(){
+  let id;
+  do{ id='txt_'+(++_textIdCounter); }while((score.texts||[]).some(x=>x.id===id));
+  return id;
+}
+
 function addTextAt(x, y){
-  // x,y relative to scorePaper
-  const id='txt_'+(++_textIdCounter);
+  // x,y in logical score coordinates (relative to scorePaper, unzoomed)
+  saveState();
+  const id=_newTextId();
   const txt={id,x,y,text:'',size:14,bold:false,italic:false};
   if(!score.texts) score.texts=[];
   score.texts.push(txt);
-  saveState();
   renderTextLayer();
   // Focus the new input immediately
   setTimeout(()=>{
@@ -3643,32 +3850,48 @@ function addTextAt(x, y){
 
 function removeText(id){
   if(!score.texts) return;
-  score.texts=score.texts.filter(t=>t.id!==id);
   saveState();
+  score.texts=score.texts.filter(t=>t.id!==id);
   renderTextLayer();
 }
+
+// One shared drag state for all text fields (no listeners added per render)
+const _textDrag={t:null,wrap:null,inp:null,sx:0,sy:0,ox:0,oy:0,moved:false};
+document.addEventListener('mousemove',ev=>{
+  const d=_textDrag; if(!d.t) return;
+  const dx=(ev.clientX-d.sx)/zoomLevel, dy=(ev.clientY-d.sy)/zoomLevel;
+  if(!d.moved && Math.abs(dx)<3 && Math.abs(dy)<3) return;
+  d.moved=true;
+  d.t.x=Math.max(0,d.ox+dx);
+  d.t.y=Math.max(0,d.oy+dy);
+  d.wrap.style.left=d.t.x+'px';
+  d.wrap.style.top=d.t.y+'px';
+  if(tool.textMode){ try{ const p=d.inp.selectionEnd; d.inp.setSelectionRange(p,p); }catch(e){} }
+  ev.preventDefault();
+});
+document.addEventListener('mouseup',()=>{
+  const d=_textDrag; if(!d.t) return;
+  // A simple click (no movement) with the pointer selects the field and shows its ✕ button
+  if(!d.moved && tool.pointer && d.inp.isConnected) d.inp.focus();
+  d.t=null; d.wrap=null; d.inp=null;
+});
 
 function renderTextLayer(){
   const layer=document.getElementById('textLayer');
   if(!layer) return;
-  // Pass clicks through to canvas when text tool is inactive
-  // Layer background: only intercept clicks when text tool is active (to place new fields)
-  // When pointer tool is active, clicks on empty layer area pass through to canvas
+  // Layer background intercepts clicks only when the text tool is active (to place new fields)
   layer.style.pointerEvents=(tool.textMode)?'auto':'none';
-  // Individual wraps handle their own pointer-events based on tool state
   layer.innerHTML='';
-  // When text tool is active, clicking on the layer background creates a new field
   layer.onclick=function(e){
     if(!tool.textMode) return;
     if(e.target!==layer) return;
     const r=layer.getBoundingClientRect();
-    addTextAt(e.clientX-r.left, e.clientY-r.top);
+    addTextAt((e.clientX-r.left)/zoomLevel, (e.clientY-r.top)/zoomLevel);
   };
   const texts=score.texts||[];
   texts.forEach(t=>{
     const wrap=document.createElement('div');
     wrap.style.cssText=`position:absolute;left:${t.x}px;top:${t.y}px;z-index:50;pointer-events:${(tool.textMode||tool.pointer)?'auto':'none'};`;
-    // The delete button needs pointer-events even when tool is off — handled via its own listener
 
     // Formatting toolbar — only shown when text tool is ACTIVE and field is focused
     const toolbar=document.createElement('div');
@@ -3681,12 +3904,15 @@ function renderTextLayer(){
       <button onclick="updateText('${t.id}','bold')" id="tb_b_${t.id}" style="font-weight:700;font-size:.7rem;padding:1px 5px;background:${t.bold?'#b09040':'#e2dfd4'};border:1px solid #b4b0a0;border-radius:2px;cursor:pointer;color:${t.bold?'#fff':'#181610'};">B</button>
       <button onclick="updateText('${t.id}','italic')" id="tb_i_${t.id}" style="font-style:italic;font-size:.7rem;padding:1px 5px;background:${t.italic?'#b09040':'#e2dfd4'};border:1px solid #b4b0a0;border-radius:2px;cursor:pointer;color:${t.italic?'#fff':'#181610'};">I</button>
       <button onclick="removeText('${t.id}')" title="Rimuovi" style="font-size:.7rem;padding:1px 5px;background:#e2dfd4;border:1px solid #b4b0a0;border-radius:2px;cursor:pointer;color:#943030;">✕</button>`;
+    // Buttons must not steal the focus from the text (keeps the toolbar open)
+    toolbar.querySelectorAll('button').forEach(b=>b.addEventListener('mousedown',e=>e.preventDefault()));
 
-    // Delete-only button — shown when text tool is OFF and field is clicked
+    // Delete-only button — shown when the pointer is active and the field is clicked
     const delBtn=document.createElement('button');
     delBtn.textContent='✕';
     delBtn.title='Rimuovi testo';
     delBtn.style.cssText='display:none;position:absolute;top:-22px;left:0;font-size:.7rem;padding:1px 5px;background:#e2dfd4;border:1px solid #b4b0a0;border-radius:2px;cursor:pointer;color:#943030;z-index:60;';
+    delBtn.addEventListener('mousedown',e=>e.preventDefault());
     delBtn.onclick=()=>removeText(t.id);
 
     // Text display/edit area
@@ -3694,6 +3920,7 @@ function renderTextLayer(){
     inp.id='input_'+t.id;
     inp.value=t.text;
     inp.rows=1;
+    inp.readOnly=!tool.textMode; // text is edited only with the text tool
     let fw=t.bold?'bold':'normal', fs=t.italic?'italic':'normal';
     const peVal = (tool.textMode||tool.pointer) ? 'auto' : 'none';
     inp.style.cssText=`font-family:'Playfair Display',serif;font-size:${t.size}px;font-weight:${fw};font-style:${fs};background:transparent;border:1px dashed transparent;outline:none;resize:none;overflow:hidden;min-width:60px;padding:2px 4px;color:#181610;line-height:1.3;white-space:pre;pointer-events:${peVal};cursor:${tool.textMode?'text':tool.pointer?'grab':'default'};`;
@@ -3704,7 +3931,7 @@ function renderTextLayer(){
     });
 
     inp.addEventListener('focus',()=>{
-      inp.style.borderColor=tool.textMode?'#b09040':'transparent';
+      inp.style.borderColor=tool.textMode?'#b09040':'#b4b0a0';
       if(tool.textMode){
         toolbar.style.display='flex';
         delBtn.style.display='none';
@@ -3717,16 +3944,25 @@ function renderTextLayer(){
     inp.addEventListener('blur',()=>{
       setTimeout(()=>{
         const af=document.activeElement;
-        if(!toolbar.contains(af) && af!==delBtn){
-          inp.style.borderColor='transparent';
-          toolbar.style.display='none';
-          delBtn.style.display='none';
+        if(af===inp || toolbar.contains(af) || af===delBtn) return;
+        inp.style.borderColor='transparent';
+        toolbar.style.display='none';
+        delBtn.style.display='none';
+        // An empty field left behind is removed (it would be invisible but still clickable)
+        if(!(t.text||'').trim() && wrap.isConnected && score.texts && score.texts.includes(t)){
+          score.texts=score.texts.filter(x=>x!==t);
+          wrap.remove();
         }
       },150);
     });
 
-    // Drag only when text tool is active
-    makeDraggable(wrap, t, inp);
+    // Drag: with the pointer (move only) or with the text tool (drag beyond 3px)
+    inp.addEventListener('mousedown',ev=>{
+      if(!tool.textMode && !tool.pointer) return;
+      Object.assign(_textDrag,{t,wrap,inp,sx:ev.clientX,sy:ev.clientY,ox:t.x,oy:t.y,moved:false});
+      ev.stopPropagation();
+      if(tool.pointer) ev.preventDefault();
+    });
 
     wrap.appendChild(toolbar);
     wrap.appendChild(delBtn);
@@ -3757,31 +3993,12 @@ function updateText(id, prop, val){
   },30);
 }
 
-function makeDraggable(wrap, t, handle){
-  let dragActive=false, ox=0, oy=0;
-  handle.addEventListener('mousedown', ev=>{
-    if(!tool.textMode && !tool.pointer) return;
-    dragActive=true;
-    ox=ev.clientX-t.x; oy=ev.clientY-t.y;
-    ev.stopPropagation();
-    ev.preventDefault();
-  });
-  document.addEventListener('mousemove', ev=>{
-    if(!dragActive) return;
-    const paper=document.getElementById('scorePaper');
-    const r=paper.getBoundingClientRect();
-    t.x=Math.max(0,ev.clientX-ox);
-    t.y=Math.max(0,ev.clientY-oy);
-    wrap.style.left=t.x+'px';
-    wrap.style.top=t.y+'px';
-  });
-  document.addEventListener('mouseup', ()=>{ dragActive=false; });
-}
-
 // =====================================================================
 // MP3 EXPORT
 // =====================================================================
 async function exportMP3(){
+  if(pb.playing) stopSolf();
+  _prepareScoreForPlayback();
   const seq=buildSeq();
   if(!seq.length){ showModal('Esporta MP3','Nessuna nota da esportare.'); return; }
 
@@ -3795,116 +4012,116 @@ async function exportMP3(){
 
   const btn=document.getElementById('mp3Btn');
   btn.textContent='…'; btn.disabled=true;
+  try{
+    let rendered;
+    try { rendered = (await _renderScoreAudio(seq)).buf; }
+    catch(e){ showModal('Errore','Rendering audio fallito: '+e.message); return; }
 
-  const tempo   = parseInt(document.getElementById('tempoSlider').value)||80;
-  const beatMs  = (60/tempo)*1000;
-  const beatSec = beatMs/1000;
+    const title=_exportTitle();
+    if(typeof lamejs==='undefined' || !lamejs.Mp3Encoder){
+      // MP3 encoder not available (it is downloaded from the Internet): save a WAV file
+      _downloadBlob(_encodeWAV(rendered), title+'.wav');
+      showModal('Esporta MP3','Il codificatore MP3 non è disponibile (serve la connessione a Internet).<br>L’audio è stato salvato in formato <b>WAV</b>.');
+      return;
+    }
+    try {
+      const SR=rendered.sampleRate;
+      const left  = rendered.getChannelData(0);
+      const right = rendered.numberOfChannels>1 ? rendered.getChannelData(1) : left;
+      const mp3enc = new lamejs.Mp3Encoder(2, SR, 128);
+      const blockSize = 1152;
+      const mp3Data = [];
+      const floatTo16=f=>Math.max(-32768,Math.min(32767,Math.round(f*32767)));
+      for(let i=0; i<left.length; i+=blockSize){
+        const lChunk = new Int16Array(Math.min(blockSize, left.length-i));
+        const rChunk = new Int16Array(lChunk.length);
+        for(let j=0;j<lChunk.length;j++){
+          lChunk[j]=floatTo16(left[i+j]);
+          rChunk[j]=floatTo16(right[i+j]);
+        }
+        const mp3buf = mp3enc.encodeBuffer(lChunk, rChunk);
+        if(mp3buf.length) mp3Data.push(new Int8Array(mp3buf));
+      }
+      const end = mp3enc.flush();
+      if(end.length) mp3Data.push(new Int8Array(end));
+      _downloadBlob(new Blob(mp3Data, {type:'audio/mpeg'}), title+'.mp3');
+    } catch(e){
+      showModal('Errore','Codifica MP3 fallita: '+e.message);
+    }
+  } finally {
+    btn.textContent='MP3'; btn.disabled=false;
+  }
+}
 
-  // Calculate total duration
-  const totalBeats = seq.reduce((s,it)=>s+it.beats, 0);
-  const totalSec   = totalBeats * beatSec + 0.5; // 0.5s tail
+function _exportTitle(){
+  return (document.getElementById('scoreTitle').value||'brano').replace(/[^a-z0-9àèéìòù _-]/gi,'_').trim()||'brano';
+}
+// Download a Blob as a file (anchor attached to the page; URL released later)
+function _downloadBlob(blob,filename){
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=filename; a.style.display='none';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+// 16-bit PCM WAV (fallback when the MP3 encoder cannot be loaded)
+function _encodeWAV(buf){
+  const nch=Math.min(2,buf.numberOfChannels), sr=buf.sampleRate, len=buf.length;
+  const dv=new DataView(new ArrayBuffer(44+len*nch*2));
+  const wstr=(o,str)=>{ for(let i=0;i<str.length;i++) dv.setUint8(o+i,str.charCodeAt(i)); };
+  wstr(0,'RIFF'); dv.setUint32(4,36+len*nch*2,true); wstr(8,'WAVE'); wstr(12,'fmt ');
+  dv.setUint32(16,16,true); dv.setUint16(20,1,true); dv.setUint16(22,nch,true);
+  dv.setUint32(24,sr,true); dv.setUint32(28,sr*nch*2,true); dv.setUint16(32,nch*2,true); dv.setUint16(34,16,true);
+  wstr(36,'data'); dv.setUint32(40,len*nch*2,true);
+  const chans=[]; for(let c=0;c<nch;c++) chans.push(buf.getChannelData(c));
+  let o=44;
+  for(let i=0;i<len;i++) for(let c=0;c<nch;c++){ const v=Math.max(-1,Math.min(1,chans[c][i])); dv.setInt16(o,v<0?v*32768:v*32767,true); o+=2; }
+  return new Blob([dv],{type:'audio/wav'});
+}
 
-  const SR = 44100;
-  const offCtx = new OfflineAudioContext(2, Math.ceil(totalSec * SR), SR);
-
-  // Temporarily override getActx to return offline context
-  const _realGetActx = getActx;
-  window._offCtx = offCtx;
-  // Monkey-patch: we'll pass actx directly to helper functions
-
-  // ── Schedule all notes ───────────────────────────────────────────────────
-  const voiceVol  = parseFloat(document.getElementById('voiceVol')?.value||0.8);
-  const instrVol  = parseFloat(document.getElementById('instrVol')?.value||0.7);
-  const metroVol  = parseFloat(document.getElementById('metroVol')?.value||0.5);
-
-  let elapsed = 0; // in beats
-  let elapsedBeats = 0;
-
-  // Grid step for metro
-  const [tsNum,tsDen]=(document.getElementById('tsSel').value||'4/4').split('/');
-  const gridStep = 4/parseInt(tsDen||4);
-
+// Renders voice, instrument and metronome offline (MP3 and MP4 export) with
+// exactly the same rules as the live playback.
+async function _renderScoreAudio(seq){
+  const useVoice=document.getElementById('voiceTog').checked;
+  const useInstr=document.getElementById('instrTog').checked;
+  const useMetro=document.getElementById('metroTog').checked;
+  const tempo=parseInt(document.getElementById('tempoSlider').value)||80;
+  const beatSec=60/tempo, beatMs=beatSec*1000;
+  const totalBeats=seq.reduce((s2,it)=>s2+it.beats,0);
+  const totalSec=totalBeats*beatSec+0.5; // 0.5s tail
+  const SR=44100;
+  const offCtx=new OfflineAudioContext(2, Math.ceil(totalSec*SR), SR);
+  const voiceVol=parseFloat(document.getElementById('voiceVol')?.value||0.8);
+  const instrVol=parseFloat(document.getElementById('instrVol')?.value||0.7);
+  const metroVol=parseFloat(document.getElementById('metroVol')?.value||0.5);
+  const gridStep=4/(parseInt((score.timeSig||'4/4').split('/')[1])||4);
+  let elapsed=0;
   for(const item of seq){
-    const t0 = elapsed * beatSec;
-    const totalMs = item.beats * beatMs;
-
-    // Instrument
-    if(useInstr && !item.dur.rest){
-      _scheduleInstrOffline(offCtx, item.note, item.beats, totalMs, t0, instrVol);
+    const t0=elapsed*beatSec;
+    const totalMs=item.beats*beatMs;
+    if(useInstr && !item.silent && !item.dur.rest) _scheduleInstrOffline(offCtx,item.note,item.beats,totalMs,t0,instrVol,item.midi);
+    if(useVoice && !item.silent){
+      const plan=voicePlan(item);
+      const offs=plan.offs.map(b=>b*beatSec);
+      if(item.dur.rest) _scheduleRestVoiceOffline(offCtx,t0,totalMs/1000,beatSec,plan.syls.length,plan.syls,voiceVol,offs);
+      else              _scheduleVoiceOffline(offCtx,t0,totalMs/1000,beatSec,plan.syls.length,plan.syls,voiceVol,offs);
     }
-
-    // Voice
-    if(useVoice){
-      const syls = buildSyllables(item.note, item.dur);
-      const nb   = Math.max(1, Math.round(item.beats));
-      if(item.dur.rest){
-        _scheduleRestVoiceOffline(offCtx, t0, totalMs/1000, beatSec, nb, syls, voiceVol);
-      } else {
-        _scheduleVoiceOffline(offCtx, t0, totalMs/1000, beatSec, nb, syls, voiceVol);
-      }
-    }
-
-    // Metro grid
     if(useMetro){
-      const noteStart = elapsedBeats;
-      const noteEnd   = noteStart + item.beats;
-      const firstG    = Math.ceil(noteStart/gridStep - 1e-9)*gridStep;
-      for(let g=firstG; g<noteEnd-1e-9; g+=gridStep){
-        const clickT = t0 + (g - noteStart)*beatSec;
-        _scheduleMetroOffline(offCtx, clickT, metroVol);
-      }
+      const ns=elapsed, ne=ns+item.beats;
+      const fg=Math.ceil(ns/gridStep-1e-9)*gridStep;
+      for(let g=fg; g<ne-1e-9; g+=gridStep) _scheduleMetroOffline(offCtx, t0+(g-ns)*beatSec, metroVol);
     }
-
-    elapsed      += item.beats;
-    elapsedBeats += item.beats;
+    elapsed+=item.beats;
   }
-
-  // ── Render ───────────────────────────────────────────────────────────────
-  let rendered;
-  try { rendered = await offCtx.startRendering(); }
-  catch(e){ btn.textContent='MP3'; btn.disabled=false; showModal('Errore','Rendering audio fallito: '+e.message); return; }
-
-  // ── Encode to MP3 ────────────────────────────────────────────────────────
-  try {
-    const left  = rendered.getChannelData(0);
-    const right = rendered.numberOfChannels>1 ? rendered.getChannelData(1) : left;
-    const mp3enc = new lamejs.Mp3Encoder(2, SR, 128);
-    const blockSize = 1152;
-    const mp3Data = [];
-
-    function floatTo16(f){ return Math.max(-32768,Math.min(32767,f*32767)); }
-
-    for(let i=0; i<left.length; i+=blockSize){
-      const lChunk = new Int16Array(Math.min(blockSize, left.length-i));
-      const rChunk = new Int16Array(lChunk.length);
-      for(let j=0;j<lChunk.length;j++){
-        lChunk[j]=floatTo16(left[i+j]);
-        rChunk[j]=floatTo16(right[i+j]);
-      }
-      const mp3buf = mp3enc.encodeBuffer(lChunk, rChunk);
-      if(mp3buf.length) mp3Data.push(new Int8Array(mp3buf));
-    }
-    const end = mp3enc.flush();
-    if(end.length) mp3Data.push(new Int8Array(end));
-
-    const blob = new Blob(mp3Data, {type:'audio/mp3'});
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement('a');
-    const title= (document.getElementById('scoreTitle').value||'brano').replace(/[^a-z0-9àèìòù _-]/gi,'_');
-    a.href=url; a.download=title+'.mp3'; a.click();
-    URL.revokeObjectURL(url);
-  } catch(e){
-    showModal('Errore','Codifica MP3 fallita: '+e.message);
-  }
-
-  btn.textContent='MP3'; btn.disabled=false;
+  const buf=await offCtx.startRendering();
+  return {buf,totalSec,beatSec};
 }
 
 // ── Offline audio helpers (duplicate scheduling logic without getActx()) ────
-function _scheduleInstrOffline(actx, note, beats, totalMs, t0, instrVol){
+function _scheduleInstrOffline(actx, note, beats, totalMs, t0, instrVol, midiOverride){
   if(!note.pitch) return;
   try{
-    const midi=(MIDI_B[note.pitch]||60)+(note.octave-4)*12+(note.accidental==='sharp'?1:note.accidental==='flat'?-1:0)+keyMidiAdjust(note);
+    const midi=(midiOverride!=null)?midiOverride:(MIDI_B[note.pitch]||60)+(note.octave-4)*12+(note.accidental==='sharp'?1:note.accidental==='flat'?-1:0)+keyMidiAdjust(note);
     const freq=midiFreq(midi);
     const dur=totalMs/1000*0.97;
     const osc=actx.createOscillator(); const gain=actx.createGain();
@@ -3925,7 +4142,7 @@ function _scheduleInstrOffline(actx, note, beats, totalMs, t0, instrVol){
   }catch(e){}
 }
 
-function _scheduleVoiceOffline(actx, t0, totalSec, beatSec, numBeats, syls, voiceVol){
+function _scheduleVoiceOffline(actx, t0, totalSec, beatSec, numBeats, syls, voiceVol, offs){
   try{
     const osc1=actx.createOscillator(); osc1.type='sawtooth';
     const osc2=actx.createOscillator(); osc2.type='sawtooth';
@@ -3943,20 +4160,21 @@ function _scheduleVoiceOffline(actx, t0, totalSec, beatSec, numBeats, syls, voic
     filters[1].frequency.setValueAtTime(f2_0,t0);
     filters[2].frequency.setValueAtTime(f3_0,t0);
     for(let b=0;b<numBeats;b++){
-      const bt=t0+b*beatSec;
+      const bt=t0+(offs?offs[b]:b*beatSec);
+      const seg=(offs&&b+1<offs.length)?(offs[b+1]-offs[b]):beatSec; // spacing to the next syllable (last one: as before)
       const syl=syls[b]||syls[syls.length-1];
       const vowel=getVowelFor(syl);
       const [fq1,fq2,fq3]=VOWEL_FORMANTS[vowel]||[800,1200,2500];
-      const tr=Math.min(0.035,beatSec*0.10);
+      const tr=Math.min(0.035,seg*0.10);
       filters[0].frequency.setTargetAtTime(fq1,bt,tr);
       filters[1].frequency.setTargetAtTime(fq2,bt,tr);
       filters[2].frequency.setTargetAtTime(fq3,bt,tr);
       osc1.frequency.setValueAtTime(155,bt);
       osc1.frequency.linearRampToValueAtTime(169,bt+0.016);
-      osc1.frequency.linearRampToValueAtTime(152,bt+beatSec*0.48);
+      osc1.frequency.linearRampToValueAtTime(152,bt+seg*0.48);
       osc2.frequency.setValueAtTime(157.5,bt);
       osc2.frequency.linearRampToValueAtTime(171,bt+0.016);
-      osc2.frequency.linearRampToValueAtTime(154,bt+beatSec*0.48);
+      osc2.frequency.linearRampToValueAtTime(154,bt+seg*0.48);
       if(b>0){
         masterGain.gain.setValueAtTime(voiceVol*0.65,bt-0.006);
         masterGain.gain.linearRampToValueAtTime(voiceVol,bt+0.018);
@@ -3970,7 +4188,7 @@ function _scheduleVoiceOffline(actx, t0, totalSec, beatSec, numBeats, syls, voic
   }catch(e){}
 }
 
-function _scheduleRestVoiceOffline(actx, t0, totalSec, beatSec, numBeats, syls, voiceVol){
+function _scheduleRestVoiceOffline(actx, t0, totalSec, beatSec, numBeats, syls, voiceVol, offs){
   try{
     const osc=actx.createOscillator(); osc.type='sawtooth';
     osc.frequency.setValueAtTime(120,t0);
@@ -3983,7 +4201,8 @@ function _scheduleRestVoiceOffline(actx, t0, totalSec, beatSec, numBeats, syls, 
     masterGain.gain.setValueAtTime(0.0001,t0);
     const sylVowels={'un':'u','uno':'u','due':'u','tre':'e','quattro':'a'};
     for(let b=0;b<numBeats;b++){
-      const bt=t0+b*beatSec;
+      const bt=t0+(offs?offs[b]:b*beatSec);
+      const seg=(offs&&b+1<offs.length)?(offs[b+1]-offs[b]):beatSec; // spacing to the next syllable (last one: as before)
       const syl=syls[b]||syls[syls.length-1];
       const vowel=sylVowels[syl]||getVowelFor(syl);
       const [fq1,fq2]=VOWEL_FORMANTS[vowel]||[300,800];
@@ -3991,26 +4210,32 @@ function _scheduleRestVoiceOffline(actx, t0, totalSec, beatSec, numBeats, syls, 
       f2.frequency.setTargetAtTime(fq2,bt,0.025);
       masterGain.gain.setValueAtTime(0.0001,bt);
       masterGain.gain.linearRampToValueAtTime(voiceVol*0.75,bt+0.025);
-      masterGain.gain.linearRampToValueAtTime(0.0001,bt+Math.min(beatSec*0.88,0.55));
+      masterGain.gain.linearRampToValueAtTime(0.0001,bt+Math.min(seg*0.88,0.55));
       osc.frequency.setValueAtTime(120,bt);
       osc.frequency.linearRampToValueAtTime(130,bt+0.015);
-      osc.frequency.linearRampToValueAtTime(118,bt+beatSec*0.4);
+      osc.frequency.linearRampToValueAtTime(118,bt+seg*0.4);
     }
     const endT=t0+totalSec*0.97;
     osc.start(t0); osc.stop(endT+0.01);
   }catch(e){}
 }
 
+// Same click as the live metronome (1200 Hz sine burst, 50 ms)
+const _offMetroBufs=new WeakMap();
 function _scheduleMetroOffline(actx, atTime, metroVol){
   try{
-    const buf=actx.createBuffer(1,Math.floor(actx.sampleRate*0.05),actx.sampleRate);
-    const d=buf.getChannelData(0);
-    for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
+    let buf=_offMetroBufs.get(actx);
+    if(!buf){
+      const sr=actx.sampleRate;
+      buf=actx.createBuffer(1,Math.floor(sr*0.05),sr);
+      const d=buf.getChannelData(0);
+      for(let i=0;i<d.length;i++){ const t=i/sr; d[i]=Math.sin(2*Math.PI*1200*t)*Math.exp(-t*80); }
+      _offMetroBufs.set(actx,buf);
+    }
     const src=actx.createBufferSource(); src.buffer=buf;
     const gain=actx.createGain();
     src.connect(gain); gain.connect(actx.destination);
     gain.gain.setValueAtTime(metroVol, atTime);
-    gain.gain.exponentialRampToValueAtTime(0.0001, atTime+0.05);
     src.start(atTime);
   }catch(e){}
 }
@@ -4024,6 +4249,8 @@ function _scheduleMetroOffline(actx, atTime, metroVol){
 //   4. Combine canvas stream + audio stream via MediaRecorder → WebM/MP4
 // =====================================================================
 async function exportMP4(){
+  if(pb.playing) stopSolf();
+  _prepareScoreForPlayback();
   const seq=buildSeq();
   if(!seq.length){ showModal('Esporta MP4','Nessuna nota da esportare.'); return; }
 
@@ -4034,51 +4261,23 @@ async function exportMP4(){
     showModal('Esporta MP4','Attiva almeno uno strumento prima di esportare.');
     return;
   }
+  if(typeof MediaRecorder==='undefined'){
+    showModal('Esporta MP4','Questo browser non permette di registrare video.');
+    return;
+  }
 
   const btn=document.getElementById('mp4Btn');
   btn.textContent='…'; btn.disabled=true;
 
-  const tempo   = parseInt(document.getElementById('tempoSlider').value)||80;
-  const beatMs  = (60/tempo)*1000;
-  const beatSec = beatMs/1000;
-  const totalBeats = seq.reduce((s,it)=>s+it.beats, 0);
-  const totalSec   = totalBeats*beatSec + 0.5;
-
-  // ── 1. Render audio offline ─────────────────────────────────────────────
+  // ── 1. Render audio offline (same rules as the live playback) ───────────
   const SR = 44100;
-  const offCtx = new OfflineAudioContext(2, Math.ceil(totalSec*SR), SR);
-  const voiceVol = parseFloat(document.getElementById('voiceVol')?.value||0.8);
-  const instrVol = parseFloat(document.getElementById('instrVol')?.value||0.7);
-  const metroVol = parseFloat(document.getElementById('metroVol')?.value||0.5);
-  const [tsNum,tsDen]=(document.getElementById('tsSel').value||'4/4').split('/');
-  const gridStep=4/parseInt(tsDen||4);
-
-  let elapsed=0, elapsedBeats=0;
-  for(const item of seq){
-    const t0=elapsed*beatSec;
-    const totalMs=item.beats*beatMs;
-    if(useInstr && !item.dur.rest) _scheduleInstrOffline(offCtx,item.note,item.beats,totalMs,t0,instrVol);
-    if(useVoice){
-      const syls=buildSyllables(item.note,item.dur);
-      const nb=Math.max(1,Math.round(item.beats));
-      if(item.dur.rest) _scheduleRestVoiceOffline(offCtx,t0,totalMs/1000,beatSec,nb,syls,voiceVol);
-      else              _scheduleVoiceOffline(offCtx,t0,totalMs/1000,beatSec,nb,syls,voiceVol);
-    }
-    if(useMetro){
-      const ns=elapsedBeats, ne=ns+item.beats;
-      const fg=Math.ceil(ns/gridStep-1e-9)*gridStep;
-      for(let g=fg;g<ne-1e-9;g+=gridStep) _scheduleMetroOffline(offCtx,t0+(g-ns)*beatSec,metroVol);
-    }
-    elapsed+=item.beats; elapsedBeats+=item.beats;
-  }
-
-  let audioBuffer;
-  try{ audioBuffer=await offCtx.startRendering(); }
+  let audioBuffer, totalSec, beatSec;
+  try{ ({buf:audioBuffer,totalSec,beatSec}=await _renderScoreAudio(seq)); }
   catch(e){ btn.textContent='MP4'; btn.disabled=false; showModal('Errore','Rendering audio fallito: '+e.message); return; }
 
-  // ── 2. Set up offscreen canvas ──────────────────────────────────────────
+  // ── 2. Set up offscreen canvas (page size, independent of the zoom) ─────
   const srcCv = document.getElementById('scoreCanvas');
-  const W=srcCv.width, H=srcCv.height;
+  const W=logicalW(), H=logicalH();
   const vidCv = document.createElement('canvas');
   vidCv.width=W; vidCv.height=H;
   const vCtx = vidCv.getContext('2d');
@@ -4115,17 +4314,15 @@ async function exportMP4(){
   const mime = mimeTypes.find(m=>MediaRecorder.isTypeSupported(m)) || 'video/webm';
   const ext  = mime.startsWith('video/mp4')?'mp4':'webm';
 
-  const recorder = new MediaRecorder(combinedStream, {mimeType:mime, videoBitsPerSecond:4000000});
+  let recorder;
+  try{ recorder = new MediaRecorder(combinedStream, {mimeType:mime, videoBitsPerSecond:4000000}); }
+  catch(e){ playCtx.close(); btn.textContent='MP4'; btn.disabled=false; showModal('Errore','Registrazione video non disponibile: '+e.message); return; }
   const chunks=[];
   recorder.ondataavailable = e=>{ if(e.data.size>0) chunks.push(e.data); };
 
   recorder.onstop = ()=>{
     const blob=new Blob(chunks,{type:mime});
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');
-    const title=(document.getElementById('scoreTitle').value||'brano').replace(/[^a-z0-9àèìòù _-]/gi,'_');
-    a.href=url; a.download=title+'.'+ext; a.click();
-    URL.revokeObjectURL(url);
+    _downloadBlob(blob, _exportTitle()+'.'+ext);
     playCtx.close();
     btn.textContent='MP4'; btn.disabled=false;
   };
@@ -4135,8 +4332,9 @@ async function exportMP4(){
   srcNode.start(0);
   const startWall = playCtx.currentTime;
 
-  // Save current highlight state
-  const _curM=pb.curM, _curN=pb.curN;
+  // Save current highlight/selection state
+  const _curM=pb.curM, _curN=pb.curN, _selM=score.selectedMeasure, _nc=noteCursor;
+  noteCursor=null;
 
   function drawFrame(elapsed){
     // Find current note
@@ -4152,7 +4350,7 @@ async function exportMP4(){
     // Copy to video canvas
     vCtx.clearRect(0,0,W,H);
     vCtx.fillStyle='#ffffff'; vCtx.fillRect(0,0,W,H);
-    vCtx.drawImage(srcCv,0,0);
+    vCtx.drawImage(srcCv,0,0,W,H);
   }
 
   let animFrame;
@@ -4165,7 +4363,7 @@ async function exportMP4(){
       // Draw last frame
       drawFrame(totalSec-0.01);
       // Restore state
-      pb.curM=_curM; pb.curN=_curN;
+      pb.curM=_curM; pb.curN=_curN; score.selectedMeasure=_selM; noteCursor=_nc;
       doRender();
       recorder.stop();
     }
@@ -4177,45 +4375,52 @@ async function exportMP4(){
 // SEQUENCER
 // =====================================================================
 function buildSeq(){
+  sanitizeTies();
   const seq=[];
-  for(let mi=0;mi<score.measures.length;mi++){
-    for(let ni=0;ni<score.measures[mi].notes.length;ni++){
-      const n=score.measures[mi].notes[ni];
+  const B=bpm();
+  const nm=score.measures.length;
+  let first=-1,last=-1;
+  for(let i=0;i<nm;i++) if(score.measures[i].notes.length){ if(first<0) first=i; last=i; }
+  if(first<0) return seq;
+  const merged=new Set();
+  for(let mi=first;mi<=last;mi++){
+    const notes=score.measures[mi].notes;
+    if(!notes.length){
+      // Empty measure between written measures: one silent measure
+      // (the metronome keeps counting, voice and instrument are silent)
+      seq.push({mi,ni:-1,note:{duration:'rest-whole',pitch:null,octave:null,dots:0},dur:DURS['rest-whole'],
+                beats:B,silent:true,chain:[],midi:null,spoken:''});
+      continue;
+    }
+    for(let ni=0;ni<notes.length;ni++){
+      const n=notes[ni];
       const d=DURS[n.duration];if(!d) continue;
-      // Skip tieEnd notes (they are merged into tieStart note)
-      if(n.tieEnd) continue;
+      // Tied continuation notes are merged into the first note of the tie
+      if(merged.has(n)) continue;
       let beats=noteBeats(n);
-      // Accumulate tied notes — scan forward across measure boundaries
-      let jmi=mi, jni=ni+1;
-      while(true){
-        if(jni>=score.measures[jmi].notes.length){
-          jmi++; jni=0;
-          if(jmi>=score.measures.length) break;
-        }
-        const nj=score.measures[jmi].notes[jni];
-        if(!nj || !nj.tieEnd) break;
-        beats+=noteBeats(nj);
-        jni++;
+      const chain=[n];
+      let p={mi,ni};
+      while(score.measures[p.mi].notes[p.ni].tieStart){
+        const q=_nextPos(p.mi,p.ni); if(!q) break;
+        const nq=score.measures[q.mi].notes[q.ni];
+        if(!nq.tieEnd) break;
+        chain.push(nq); merged.add(nq); beats+=noteBeats(nq); p=q;
       }
-      seq.push({mi,ni,note:n,dur:d,beats,spoken:spokenTxt(n,{...d,beats})});
+      const item={mi,ni,note:n,dur:d,beats,chain,midi:(d.rest||!n.pitch)?null:noteMidi(mi,ni)};
+      item.spoken=voicePlan(item).syls.join(' ');
+      seq.push(item);
     }
   }
   return seq;
 }
 
-function dispText(item){
-  const beats=item.beats;
-  if(item.dur.rest) return '[ '+pauseLblFromNote(item.note)+' ]';
-  if(tool.mode==='ta') return '[ '+taLblFromNote(item.note)+' ]';
-  return '[ '+noteLblFromNote(item.note)+' ]';
-}
-
-function playSolf(){
-  if(pb.playing) return;
-  // Fill any incomplete measures with rests before playing
+// Before playing or exporting: complete the measures and the irregular group
+// left incomplete (same rule used by the ▶ button)
+function _prepareScoreForPlayback(){
+  if(_tupletMode) deactivateTupletMode();
   let anyFilled=false;
+  const B=bpm();
   for(let mi=0;mi<score.measures.length;mi++){
-    const B=bpm();
     const used=usedBeats(mi);
     if(used>0.001 && used<B-0.001){
       if(!anyFilled){ saveState(); anyFilled=true; }
@@ -4223,6 +4428,21 @@ function playSolf(){
     }
   }
   if(anyFilled) doRender();
+}
+
+function dispText(item){
+  if(item.silent) return '[ … ]';
+  const lbl=n=>DURS[n.duration]?.rest?pauseLblFromNote(n):(tool.mode==='ta'?taLblFromNote(n):noteLblFromNote(n));
+  // Tied notes: show the whole tied sound
+  return '[ '+(item.chain&&item.chain.length?item.chain:[item.note]).map(lbl).join(' - ')+' ]';
+}
+
+function playSolf(){
+  if(pb.playing) return;
+  // Fill any incomplete measures with rests before playing
+  _prepareScoreForPlayback();
+  getActx(); // create/resume the audio context inside the user gesture
+  pb.nextT=null;
   pb.playing=true; pb.seq=buildSeq();
   if(!pb.seq.length){pb.playing=false;return;}
   // If pointer tool is active and a measure is selected, start from that measure
@@ -4239,7 +4459,7 @@ function playSolf(){
   tick();
 }
 function stopSolf(){
-  pb.playing=false;clearTimeout(pb.timer);
+  pb.playing=false;clearTimeout(pb.timer);pb.nextT=null;
   pb.curM=-1;pb.curN=-1;
   document.getElementById('playBtn').classList.remove('on');
   document.getElementById('solfDisplay').textContent='— Stop —';
@@ -4271,8 +4491,8 @@ function scrollToCurrentRow(mi){
     const mpr=parseInt(document.getElementById('measPerRow').value)||4;
     const row=Math.floor(mi/mpr);
     // Top of this row on the canvas (in canvas-local px)
-    const rowTopCanvas=row*ROW_H+PAD_T-20; // 20px margin above
-    const rowBotCanvas=row*ROW_H+PAD_T+STAFF_H+PAD_B+20;
+    const rowTopCanvas=(row*ROW_H+PAD_T-20)*zoomLevel; // 20px margin above
+    const rowBotCanvas=(row*ROW_H+PAD_T+STAFF_H+PAD_B+20)*zoomLevel;
     // Get canvas position in the page
     const canvas=document.getElementById('scoreCanvas');
     const canvasRect=canvas.getBoundingClientRect();
@@ -4322,13 +4542,17 @@ function tick(){
   const useVoice=document.getElementById('voiceTog').checked;
   const useMetro=document.getElementById('metroTog').checked;
 
-  // Audio context reference time
+  // Audio context reference time. Each figure starts exactly when the previous
+  // one ends on the audio clock (pb.nextT), so timer delays never accumulate
+  // and metronome, voice and instrument stay perfectly even.
   const actx=getActx();
-  const t0=actx.currentTime;
+  const now=actx.currentTime;
+  const t0=(pb.nextT!=null && pb.nextT>=now-0.02) ? Math.max(pb.nextT,now) : now+0.03;
+  pb.nextT=t0+totalMs/1000;
 
   // 1. Play sustained tone with beat accents (Web Audio, perfectly timed)
   const useInstr=document.getElementById('instrTog').checked;
-  if(!item.dur.rest && useInstr) playToneAccented(item.note,item.beats,totalMs);
+  if(!item.silent && !item.dur.rest && useInstr) playToneAccented(item.note,item.beats,totalMs,item.midi,t0);
 
   // 2. Metronome: schedule clicks on the ISOCHRONOUS GRID of the time signature.
   //    The grid step = one beat unit = (60/tempo) * (4/denominator) seconds.
@@ -4337,7 +4561,7 @@ function tick(){
   //    This is independent of note values: a 1/8 note in 4/4 gets 0 or 1 click
   //    depending on whether a grid boundary falls inside it.
   if(useMetro){
-    const [tsNum, tsDen] = (document.getElementById('tsSel').value||'4/4').split('/');
+    const [tsNum, tsDen] = (score.timeSig||'4/4').split('/');
     const denominator = parseInt(tsDen)||4;
     // Grid step in quarter-note beats: e.g. 4/4→1, 3/8→0.5, 6/8→0.5
     const gridStep = 4 / denominator;
@@ -4359,18 +4583,18 @@ function tick(){
 
   // 3. Voice: Web Audio vocal synthesizer — continuous, rhythmically inflected.
   //    Works for all note lengths. No speechSynthesis.
-  if(useVoice && !item.dur.rest){
-    const syls = buildSyllables(item.note, item.dur);
+  //    Syllables and their times are the ones written under the notes.
+  if(useVoice && !item.silent){
     const beatSec = beatMs / 1000;
-    synthesizeVoice(t0, totalMs/1000, beatSec, Math.max(1,Math.round(item.beats)), syls);
-  } else if(useVoice && item.dur.rest){
-    const syls = buildSyllables(item.note, item.dur);
-    const beatSec = beatMs / 1000;
-    synthesizeRestVoice(t0, totalMs/1000, beatSec, Math.max(1,Math.round(item.beats)), syls);
+    const plan = voicePlan(item);
+    const offs = plan.offs.map(b=>b*beatSec);
+    if(!item.dur.rest) synthesizeVoice(t0, totalMs/1000, beatSec, plan.syls.length, plan.syls, offs);
+    else               synthesizeRestVoice(t0, totalMs/1000, beatSec, plan.syls.length, plan.syls, offs);
   }
   pb.elapsedBeats += item.beats;
   pb.step++;
-  pb.timer=setTimeout(tick, totalMs);
+  // Wake up a little before the next figure is due, to schedule it in time
+  pb.timer=setTimeout(tick, Math.max(0,(pb.nextT-actx.currentTime)*1000-30));
 }
 
 // Pre-rendered metronome click buffer (created once, reused identically every time)
@@ -4421,8 +4645,12 @@ function seekProg(e){
   const r=tr.getBoundingClientRect();
   const ratio=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width));
   if(!pb.seq.length) pb.seq=buildSeq();
-  pb.step=Math.floor(ratio*pb.seq.length);
-  if(pb.playing){clearTimeout(pb.timer);tick();}
+  if(!pb.seq.length) return;
+  pb.step=Math.min(pb.seq.length-1, Math.floor(ratio*pb.seq.length));
+  // Metronome grid position must follow the new starting point
+  pb.elapsedBeats=pb.seq.slice(0,pb.step).reduce((s2,it)=>s2+it.beats,0);
+  document.getElementById('progressFill').style.width=(pb.step/pb.seq.length*100)+'%';
+  if(pb.playing){clearTimeout(pb.timer);pb.nextT=null;tick();}
 }
 
 // =====================================================================
@@ -4458,74 +4686,69 @@ function exportPDF(){
 }
 
 function _doExportPDF(pdfOrientation, fitPage){
-  const cv=document.getElementById('scoreCanvas');
-  const SCALE=3;
+  const SCALE=3; // print resolution: the score is redrawn at 3× (sharp on paper)
   const scoreTitle=document.getElementById('scoreTitle').value||'';
   const composer=document.getElementById('scoreComposer').value||'';
   const tSz=parseInt(document.getElementById('titleSize').value)||22;
   const cSz=parseInt(document.getElementById('composerSize').value)||13;
   const titleH=scoreTitle||composer ? (tSz+cSz+36) : 0;
 
-  // For landscape+fit: render score to a landscape-width canvas
-  let renderW=cv.width;
-  const A4_P_W=794, A4_L_W=1123;
-  if(pdfOrientation==='landscape' && fitPage){
-    // Temporarily switch canvas to landscape width, re-render, capture
-    const prevOri=scoreOrientation;
-    const prevZoom=zoomLevel;
-    scoreOrientation='landscape';
-    applyOrientation(); resizeCv(); doRender();
-    renderW=document.getElementById('scoreCanvas').width;
-    // restore after capture below
-    scoreOrientation=prevOri;
-  }
-
+  // Temporarily: landscape page width (if requested), no highlights, high resolution
+  const prevOri=scoreOrientation;
+  const _selM=score.selectedMeasure, _curM=pb.curM, _curN=pb.curN, _selR=score.selRange, _nc=noteCursor;
+  const _sels=score.selMeasures, _pt=score.pasteTargets, _tp=tool.tiePending;
+  if(pdfOrientation==='landscape' && fitPage) scoreOrientation='landscape';
+  score.selectedMeasure=-1; pb.curM=-1; pb.curN=-1; score.selRange=null; noteCursor=null;
+  score.selMeasures=[]; score.pasteTargets=[]; tool.tiePending=null;
+  _forceScale=SCALE;
+  let final;
+  try{
+  doRender();
   const capCV=document.getElementById('scoreCanvas');
-  const W=capCV.width*SCALE, H=(capCV.height+titleH)*SCALE;
-  const final=document.createElement('canvas');
-  final.width=W; final.height=H;
+  const LW=logicalW(), LH=logicalH();
+
+  final=document.createElement('canvas');
+  final.width=LW*SCALE; final.height=(LH+titleH)*SCALE;
   const fc=final.getContext('2d');
   fc.scale(SCALE,SCALE);
-  fc.fillStyle='#ffffff'; fc.fillRect(0,0,capCV.width,capCV.height+titleH);
+  fc.fillStyle='#ffffff'; fc.fillRect(0,0,LW,LH+titleH);
 
   if(scoreTitle){
     fc.fillStyle='#181610';
     let tf=''; if(titleStyle.italic) tf+='italic '; if(titleStyle.bold) tf+='bold ';
     fc.font=`${tf}${tSz}px 'Playfair Display',serif`;
-    fc.textAlign='center'; fc.fillText(scoreTitle,capCV.width/2,tSz+8);
+    fc.textAlign='center'; fc.fillText(scoreTitle,LW/2,tSz+8);
   }
   if(composer){
     fc.fillStyle='#181610';
     let cf=''; if(composerStyle.italic) cf+='italic '; if(composerStyle.bold) cf+='bold ';
     fc.font=`${cf}${cSz}px 'Playfair Display',serif`;
-    fc.textAlign='right'; fc.fillText(composer,capCV.width-20,tSz+cSz+20);
+    fc.textAlign='right'; fc.fillText(composer,LW-20,tSz+cSz+20);
   }
 
-  // Remove highlights for clean export
-  const _selM=score.selectedMeasure; const _curM=pb.curM; const _curN=pb.curN;
-  const _selR=score.selRange; const _nc=noteCursor;
-  score.selectedMeasure=-1; pb.curM=-1; pb.curN=-1; score.selRange=null; noteCursor=null;
-  doRender();
-  fc.drawImage(capCV,0,titleH);
+  fc.drawImage(capCV,0,titleH,LW,LH);
 
   (score.texts||[]).forEach(tx=>{
+    if(!(tx.text||'').trim()) return;
     fc.save();
     let ff=''; if(tx.italic) ff+='italic '; if(tx.bold) ff+='bold ';
     fc.font=`${ff}${tx.size}px 'Playfair Display',serif`;
     fc.fillStyle='#181610'; fc.textAlign='left';
     const lines=(tx.text||'').split('\n');
-    lines.forEach((line,li)=>fc.fillText(line, tx.x, tx.y+titleH+tx.size*(li+1)));
+    // same position as on screen (textarea padding 2px 4px, line-height 1.3)
+    lines.forEach((line,li)=>fc.fillText(line, tx.x+5, tx.y+titleH+3+tx.size*(1.3*li+1)));
     fc.restore();
   });
 
+  } finally {
   // Restore state
+  _forceScale=null;
+  scoreOrientation=prevOri;
   score.selectedMeasure=_selM; pb.curM=_curM; pb.curN=_curN;
-  score.selRange=_selR; noteCursor=_nc;
-  // If we temporarily switched orientation, restore now
-  if(pdfOrientation==='landscape' && fitPage){
-    applyOrientation(); resizeCv();
-  }
+  score.selRange=_selR; noteCursor=_nc; score.selMeasures=_sels; score.pasteTargets=_pt; tool.tiePending=_tp;
+  applyOrientation();
   doRender();
+  }
 
   const dataURL=final.toDataURL('image/png');
   const pgSize=pdfOrientation==='landscape'?'A4 landscape':'A4 portrait';
@@ -4581,7 +4804,14 @@ function _buildFileData(){
 }
 
 function _applyFileData(data){
+  if(pb.playing) stopSolf();
+  if(_tupletMode){ _tupletMode=null; document.getElementById('tupletBtn').classList.remove('active'); }
   score = data.score;
+  // Make sure every field used by the editor exists (older files)
+  if(!Array.isArray(score.measures) || !score.measures.length) score.measures=[{notes:[]}];
+  score.measures.forEach(m=>{ if(!Array.isArray(m.notes)) m.notes=[]; });
+  score.selectedMeasure=-1; score.selRange=null; score.selMeasures=[]; score.pasteTargets=[]; score.selMode='copy';
+  if(!score.timeSig) score.timeSig='4/4';
   if(data.titleText!=null) document.getElementById('scoreTitle').value=data.titleText;
   if(data.composerText!=null) document.getElementById('scoreComposer').value=data.composerText;
   if(data.titleStyle) Object.assign(titleStyle,data.titleStyle);
@@ -4591,14 +4821,19 @@ function _applyFileData(data){
   if(data.composerSize) document.getElementById('composerSize').value=data.composerSize;
   if(data.tempo){ document.getElementById('tempoSlider').value=data.tempo; updTempo(); }
   if(data.timeSig){ score.timeSig=data.timeSig; document.getElementById('tsSel').value=data.timeSig; }
-  if(data.orientation && data.orientation!==scoreOrientation){ scoreOrientation=data.orientation; applyOrientation(); }
+  if(data.orientation && data.orientation!==scoreOrientation){ scoreOrientation=data.orientation; applyOrientation(); _updOrientIcon(); }
   if(data.clef){ scoreClef=data.clef; document.getElementById('clefSel').value=data.clef; }
   if(data.key){ scoreKey=data.key; document.getElementById('keySel').value=data.key; }
   document.getElementById('titleBold').classList.toggle('active',titleStyle.bold);
   document.getElementById('titleItalic').classList.toggle('active',titleStyle.italic);
   document.getElementById('composerBold').classList.toggle('active',composerStyle.bold);
   document.getElementById('composerItalic').classList.toggle('active',composerStyle.italic);
-  resizeCv(); doRender(); updSt(); applyTitleSize();
+  // A file just opened starts a fresh editing session
+  undoStack=[]; redoStack=[]; updUndoBtns();
+  noteCursor=null; tool.tiePending=null;
+  pb.step=0; pb.seq=[]; pb.elapsedBeats=0; pb.curM=-1; pb.curN=-1;
+  document.getElementById('progressFill').style.width='0%';
+  resizeCv(); doRender(); renderTextLayer(); updSt(); applyTitleSize();
 }
 
 function _setOpenFile(name){
@@ -4622,7 +4857,7 @@ async function _writeTo(handle, data){
 async function saveScore(){
   const data = _buildFileData();
   if(_fileHandle){
-    try{ await _writeTo(_fileHandle, data); return; }
+    try{ await _writeTo(_fileHandle, data); flash(t('saved'),1600); return; }
     catch(e){ _fileHandle=null; } // handle expired, ask again
   }
   if(window.showSaveFilePicker){
@@ -4634,6 +4869,7 @@ async function saveScore(){
       });
       await _writeTo(_fileHandle, data);
       _setOpenFile((await _fileHandle.getFile()).name);
+      flash(t('saved'),1600);
     }catch(e){
       if(e.name!=='AbortError') _downloadFile(data);
     }
@@ -4683,26 +4919,34 @@ function onLoadFile(e){
 
 // ✕ Chiudi: simply reset to blank — do NOT save changes
 function closeScore(){
-  // Reset to blank score without persisting anything
-  score={timeSig:'4/4',measures:[],selectedMeasure:-1,
+  _resetToBlank();
+}
+// Blank document (used by "Nuovo" and "Chiudi"): empty measures, no title,
+// no text fields, no undo history, not linked to any file on disk.
+function _resetToBlank(){
+  if(pb.playing) stopSolf();
+  if(_tupletMode){ _tupletMode=null; document.getElementById('tupletBtn').classList.remove('active'); }
+  score={timeSig:document.getElementById('tsSel').value||'4/4',measures:[],selectedMeasure:-1,
          selRange:null,selMeasures:[],pasteTargets:[],selMode:'copy',texts:[]};
   for(let i=0;i<16;i++) score.measures.push({notes:[]});
   document.getElementById('scoreTitle').value='';
   document.getElementById('scoreComposer').value='';
   undoStack=[]; redoStack=[];
   updUndoBtns();
+  noteCursor=null; tool.tiePending=null;
+  pb.step=0; pb.seq=[]; pb.elapsedBeats=0; pb.curM=-1; pb.curN=-1;
+  document.getElementById('progressFill').style.width='0%';
   _fileHandle=null;
   _setOpenFile(null);
-  resizeCv(); doRender(); updSt();
+  resizeCv(); doRender(); renderTextLayer(); updSt();
+  document.getElementById('solfDisplay').textContent=t('ready');
 }
 
 // Legacy download fallback (no File System Access API)
 function _downloadFile(data){
   const fname=(_openFileName||'spartito').replace(/\.solf$/,'')+'.solf';
   const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a'); a.href=url; a.download=fname; a.click();
-  URL.revokeObjectURL(url);
+  _downloadBlob(blob,fname);
 }
 
 let _confirmCb=null;
@@ -4717,7 +4961,8 @@ function showModal(t,b){
 function showConfirm(t,b,cb){
   document.getElementById('modalTitle').textContent=t;
   document.getElementById('modalBody').innerHTML=b;
-  document.getElementById('modalConfirmBtn').style.display='';
+  // Without a callback the choices are inside the message: no useless "Conferma"
+  document.getElementById('modalConfirmBtn').style.display=cb?'':'none';
   document.getElementById('modalCancelBtn').textContent='Annulla';
   _confirmCb=cb;
   document.getElementById('modalOvl').classList.add('open');
